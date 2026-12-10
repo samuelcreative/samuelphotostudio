@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="rw" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samuel Photo Studio — Gutunganya Amafoto / Photo Editor</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter, Playfair Display, Oswald, Caveat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        oswald: ['Oswald', 'sans-serif'],
+                        caveat: ['Caveat', 'cursive'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#0b0f17',
+                            panel: '#111827',
+                            card: '#1f2937',
+                            border: '#374151',
+                            accent: '#3b82f6',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Custom Scrollbar & Range Sliders */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #374151;
+            outline: none;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+            transition: transform 0.12s ease;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Checkerboard background for transparent / framed canvas stage */
+        .canvas-stage-bg {
+            background-color: #090d16;
+            background-image:
+                linear-gradient(45deg, #111827 25%, transparent 25%),
+                linear-gradient(-45deg, #111827 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #111827 75%),
+                linear-gradient(-45deg, transparent 75%, #111827 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+
+        /* Crop Box & Handles */
+        #cropBox {
+            position: absolute;
+            border: 2px solid #60a5fa;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
+            cursor: move;
+            touch-action: none;
+            z-index: 30;
+        }
+        .crop-grid-line {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.32);
+            pointer-events: none;
+        }
+        .crop-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border: 2px solid #2563eb;
+            border-radius: 9999px;
+            touch-action: none;
+            z-index: 35;
+        }
+        .crop-handle:hover, .crop-handle:active {
+            transform: scale(1.25);
+            background: #93c5fd;
+        }
+
+        /* Draggable Text Overlay */
+        .text-overlay-item {
+            position: absolute;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            z-index: 25;
+            line-height: 1.15;
+            white-space: pre-wrap;
+            text-align: center;
+            transition: outline 0.1s ease;
+        }
+        .text-overlay-item:active {
+            cursor: grabbing;
+        }
+        .text-overlay-item.selected {
+            outline: 2px dashed #60a5fa;
+            outline-offset: 4px;
+        }
+
+        /* Split Screen Before/After Divider */
+        #splitDivider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+            z-index: 28;
+            touch-action: none;
+        }
+        #splitHandle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: #111827;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            cursor: ew-resize;
+        }
+    </style>
+</head>
+<body class="bg-studio-bg text-gray-100 font-sans min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- Top Header Bar -->
+    <header class="bg-studio-panel border-b border-studio-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-600/20">
+                <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Samuel Photo Studio</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                        RW / EN
+                    </span>
+                </div>
+                <p class="text-[11px] text-gray-400 hidden md:block">
+                    Gutunganya amafoto ku giti cyawe cyangwa ukifashisha AI • Manual &amp; AI Photo Editor
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Toolbar: Upload, Undo/Redo, Reset, Export -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <label for="photoInput" class="cursor-pointer bg-studio-card hover:bg-gray-700 text-gray-200 text-xs font-semibold px-3 py-2 rounded-xl border border-studio-border flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                <span>Shyiramo Ifoto</span>
+            </label>
+            <input type="file" id="photoInput" accept="image/*" class="hidden">
+
+            <button type="button" id="samplePhotoBtn" class="bg-studio-card hover:bg-gray-700 text-gray-300 text-xs font-medium px-2.5 py-2 rounded-xl border border-studio-border flex items-center gap-1 transition" title="Gerageza ku ifoto y'urugero / Load Sample Photo">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span class="hidden sm:inline">Urugero</span>
+            </button>
+
+            <div class="h-5 w-px bg-studio-border mx-0.5"></div>
+
+            <button type="button" id="undoBtn" disabled class="disabled:opacity-35 disabled:cursor-not-allowed bg-studio-card hover:bg-gray-700 text-gray-200 text-xs font-medium p-2 rounded-xl border border-studio-border transition" title="Subira inyuma (Undo)">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="redoBtn" disabled class="disabled:opacity-35 disabled:cursor-not-allowed bg-studio-card hover:bg-gray-700 text-gray-200 text-xs font-medium p-2 rounded-xl border border-studio-border transition" title="Subira imbere (Redo)">
+                <i data-lucide="redo-2" class="w-4 h-4"></i>
+            </button>
+
+            <button type="button" id="resetAllBtn" class="bg-studio-card hover:bg-rose-950/60 hover:border-rose-500/40 text-gray-300 hover:text-rose-200 text-xs font-medium px-2.5 py-2 rounded-xl border border-studio-border flex items-center gap-1 transition" title="Subiza uko byari bimeze (Reset All)">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Reset</span>
+            </button>
+
+            <!-- Export Dropdown / Format + Save -->
+            <div class="flex items-center bg-blue-600 rounded-xl overflow-hidden shadow-lg shadow-blue-600/25">
+                <select id="exportFormat" aria-label="Hitamo ubwoko bwo kubikamo" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-2 py-2 border-r border-blue-500/50 focus:outline-none cursor-pointer">
+                    <option value="image/jpeg">JPG</option>
+                    <option value="image/png">PNG</option>
+                </select>
+                <button type="button" id="exportBtn" class="hover:bg-blue-500 text-white text-xs font-bold px-3 py-2 flex items-center gap-1.5 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Bika (Export)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace: Left/Center Canvas Stage + Right Controls Sidebar -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- Canvas Viewport & Dropzone -->
+        <section id="dropZone" class="flex-1 canvas-stage-bg relative flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden select-none">
+
+            <!-- Empty State (Before photo is loaded) -->
+            <div id="emptyState" class="max-w-md w-full bg-studio-panel/90 backdrop-blur border border-dashed border-gray-600 rounded-3xl p-7 text-center space-y-4 shadow-2xl">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <i data-lucide="image-plus" class="w-8 h-8"></i>
+                </div>
+                <div class="space-y-1.5">
+                    <h2 class="text-lg font-bold text-white">Tangira Gutunganya Ifoto</h2>
+                    <p class="text-xs text-gray-400 leading-relaxed">
+                        Kurura ifoto uyishyire hano (Drag &amp; Drop), hitamo ifoto muri telefone/mudasobwa, cyangwa gerageza ku ifoto y'urugero.
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                    <label for="photoInput" class="w-full sm:w-auto cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        <span>Hitamo Ifoto</span>
+                    </label>
+                    <button type="button" id="emptySampleBtn" class="w-full sm:w-auto bg-studio-card hover:bg-gray-700 text-gray-200 text-xs font-semibold px-4 py-2.5 rounded-xl border border-studio-border flex items-center justify-center gap-2 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Gerageza ku Rugero</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Editor Stage -->
+            <div id="editorStage" class="hidden w-full h-full flex flex-col items-center justify-center gap-3">
+
+                <!-- Top Stage Utility Bar: Compare Mode & Split Toggle -->
+                <div class="flex items-center gap-2 flex-wrap justify-center z-30">
+                    <button type="button" id="holdCompareBtn" class="bg-studio-panel/95 hover:bg-gray-800 text-gray-200 text-xs font-semibold px-3 py-1.5 rounded-full border border-studio-border flex items-center gap-1.5 shadow transition" title="Kanda ugumisheho urebe ifoto y'umwimerere">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-400"></i>
+                        <span>Kanda Urebe Umwimerere (Hold)</span>
+                    </button>
+
+                    <button type="button" id="toggleSplitBtn" class="bg-studio-panel/95 hover:bg-gray-800 text-gray-200 text-xs font-semibold px-3 py-1.5 rounded-full border border-studio-border flex items-center gap-1.5 shadow transition" title="Fungura/Funga umurongo ugabanya mbere na nyuma">
+                        <i data-lucide="columns-2" class="w-3.5 h-3.5 text-purple-400"></i>
+                        <span>Before / After Split</span>
+                    </button>
+
+                    <span id="imageDimensionsBadge" class="text-[11px] font-mono bg-studio-panel/80 text-gray-400 px-2.5 py-1 rounded-full border border-studio-border">
+                        0 × 0 px
+                    </span>
+                </div>
+
+                <!-- Canvas Frame Container -->
+                <div id="canvasWrapper" class="relative flex items-center justify-center max-w-full max-h-[calc(100vh-190px)] lg:max-h-[calc(100vh-130px)]">
+                    <canvas id="photoCanvas" class="max-w-full max-h-[calc(100vh-200px)] lg:max-h-[calc(100vh-140px)] rounded-lg shadow-2xl block"></canvas>
+
+                    <!-- Interactive Before / After Split Slider -->
+                    <div id="splitOverlayContainer" class="hidden absolute inset-0 pointer-events-none overflow-hidden rounded-lg">
+                        <div id="splitDivider" class="pointer-events-auto" style="left: 50%;">
+                            <div id="splitHandle">
+                                <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <span class="absolute top-2.5 left-2.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                            Before
+                        </span>
+                        <span class="absolute top-2.5 right-2.5 bg-blue-600/85 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                            After
+                        </span>
+                    </div>
+
+                    <!-- Interactive Crop Box Overlay -->
+                    <div id="cropOverlay" class="hidden absolute inset-0 z-30">
+                        <div id="cropBox">
+                            <!-- Rule of thirds grid lines -->
+                            <div class="crop-grid-line" style="left: 33.33%; top: 0; bottom: 0; width: 1px;"></div>
+                            <div class="crop-grid-line" style="left: 66.66%; top: 0; bottom: 0; width: 1px;"></div>
+                            <div class="crop-grid-line" style="top: 33.33%; left: 0; right: 0; height: 1px;"></div>
+                            <div class="crop-grid-line" style="top: 66.66%; left: 0; right: 0; height: 1px;"></div>
+
+                            <!-- 8 Resize Handles -->
+                            <div class="crop-handle" data-handle="nw" style="top: -7px; left: -7px; cursor: nwse-resize;"></div>
+                            <div class="crop-handle" data-handle="n"  style="top: -7px; left: calc(50% - 7px); cursor: ns-resize;"></div>
+                            <div class="crop-handle" data-handle="ne" style="top: -7px; right: -7px; cursor: nesw-resize;"></div>
+                            <div class="crop-handle" data-handle="e"  style="top: calc(50% - 7px); right: -7px; cursor: ew-resize;"></div>
+                            <div class="crop-handle" data-handle="se" style="bottom: -7px; right: -7px; cursor: nwse-resize;"></div>
+                            <div class="crop-handle" data-handle="s"  style="bottom: -7px; left: calc(50% - 7px); cursor: ns-resize;"></div>
+                            <div class="crop-handle" data-handle="sw" style="bottom: -7px; left: -7px; cursor: nesw-resize;"></div>
+                            <div class="crop-handle" data-handle="w"  style="top: calc(50% - 7px); left: -7px; cursor: ew-resize;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Text Overlays Container -->
+                    <div id="textOverlayLayer" class="absolute inset-0 z-20 pointer-events-none overflow-hidden rounded-lg"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Editing Controls (7 Tabs) -->
+        <aside class="w-full lg:w-[390px] xl:w-[420px] bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col max-h-[55vh] lg:max-h-none overflow-y-auto shrink-0">
+
+            <!-- 7 Studio Tabs -->
+            <div class="grid grid-cols-7 border-b border-studio-border bg-studio-bg/60 sticky top-0 z-20">
+                <button type="button" data-tab="ai" class="tab-btn active py-2.5 px-0.5 text-[10px] font-semibold text-purple-400 border-b-2 border-purple-500 flex flex-col items-center gap-1">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                    <span>AI Studio</span>
+                </button>
+                <button type="button" data-tab="adjust" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Amabara</span>
+                </button>
+                <button type="button" data-tab="luts" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="film" class="w-4 h-4"></i>
+                    <span>LUTs</span>
+                </button>
+                <button type="button" data-tab="filters" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>Presets</span>
+                </button>
+                <button type="button" data-tab="crop" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="crop" class="w-4 h-4"></i>
+                    <span>Gukata</span>
+                </button>
+                <button type="button" data-tab="text" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="type" class="w-4 h-4"></i>
+                    <span>Amagambo</span>
+                </button>
+                <button type="button" data-tab="finish" class="tab-btn py-2.5 px-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent flex flex-col items-center gap-1">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Finish</span>
+                </button>
+            </div>
+
+            <!-- TAB 0: AI Studio (Gemini Powered Colorist & Photo Critic) -->
+            <div id="tab-ai" class="tab-content p-5 space-y-5">
+                <!-- AI Analyze & Auto-Grade Card -->
+                <div class="bg-gradient-to-br from-purple-950/75 via-indigo-950/60 to-blue-950/50 border border-purple-500/35 rounded-2xl p-4 space-y-3 shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                            <i data-lucide="bot" class="w-4 h-4 text-purple-400"></i>
+                            Gemini AI Colorist
+                        </span>
+                        <span class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full font-semibold border border-purple-500/30">Vision AI</span>
+                    </div>
+                    <p class="text-[11px] text-gray-300 leading-relaxed">
+                        AI irareba ifoto yawe, isuzume urumuri n'amabara, iguhe inama kandi ihite iyitunganya mu buryo bugezweho.
+                    </p>
+                    <button type="button" id="aiAnalyzeBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="scan-eye" class="w-4 h-4"></i>
+                        <span>AI Analyze &amp; Auto-Grade</span>
+                    </button>
+                </div>
+
+                <!-- AI Prompt Colorist (Natural Language Kinyarwanda / English) -->
+                <div class="space-y-2.5">
+                    <label for="aiPromptInput" class="text-xs font-semibold text-gray-200 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="message-square-sparkles" class="w-3.5 h-3.5 text-blue-400"></i>
+                            Bwira AI uko wifuza ifoto
+                        </span>
+                        <span class="text-[10px] text-gray-400">Kiny / Eng</span>
+                    </label>
+                    <textarea id="aiPromptInput" rows="2" placeholder="Urugero: Yigire nka filime ya nijoro, cyangwa 'Warm golden hour wedding look'..." class="w-full bg-studio-card border border-studio-border focus:border-purple-500 rounded-xl p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none resize-none"></textarea>
+                    <button type="button" id="aiPromptApplyBtn" class="w-full bg-studio-card hover:bg-gray-700 border border-purple-500/40 text-purple-200 text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="wand-sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+                        <span>Koresha Icyifuzo (Apply AI Style)</span>
+                    </button>
+
+                    <!-- Quick Prompt Chips -->
+                    <div class="pt-1">
+                        <span class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold block mb-1.5">Ibikunzwe (Quick Prompts):</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-ai-prompt="Yigire nka filime ya nijoro ifite amabara ya cinema (Moody night cinema)" class="ai-chip bg-studio-card hover:bg-purple-950/60 border border-studio-border hover:border-purple-500/40 text-[11px] text-gray-300 px-2.5 py-1 rounded-lg transition">
+                                🎬 Filime ya nijoro
+                            </button>
+                            <button type="button" data-ai-prompt="Warm golden hour sunset glow with rich natural skin tones" class="ai-chip bg-studio-card hover:bg-purple-950/60 border border-studio-border hover:border-purple-500/40 text-[11px] text-gray-300 px-2.5 py-1 rounded-lg transition">
+                                🌅 Izuba rirenga
+                            </button>
+                            <button type="button" data-ai-prompt="Clean bright wedding portrait look with soft contrast" class="ai-chip bg-studio-card hover:bg-purple-950/60 border border-studio-border hover:border-purple-500/40 text-[11px] text-gray-300 px-2.5 py-1 rounded-lg transition">
+                                💍 Ubukwe (Clean Bright)
+                            </button>
+                            <button type="button" data-ai-prompt="High contrast dramatic black and white fine art photography" class="ai-chip bg-studio-card hover:bg-purple-950/60 border border-studio-border hover:border-purple-500/40 text-[11px] text-gray-300 px-2.5 py-1 rounded-lg transition">
+                                🖤 Dramatic B&amp;W
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Loading Indicator -->
+                <div id="aiLoadingBox" class="hidden bg-studio-card border border-purple-500/30 rounded-xl p-3.5 flex items-center gap-3">
+                    <div class="w-5 h-5 border-2 border-purple-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                    <div>
+                        <p class="text-xs font-semibold text-purple-300">AI irimo gusesengura ifoto...</p>
+                        <p class="text-[10px] text-gray-400">Analyzing lighting, mood &amp; color balance...</p>
+                    </div>
+                </div>
+
+                <!-- AI Critique & Applied Recipe Feedback Card -->
+                <div id="aiResultCard" class="hidden bg-studio-card/90 border border-emerald-500/35 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span id="aiRecipeName">AI Grade Applied</span>
+                        </span>
+                        <button type="button" id="aiUndoBtn" class="text-[11px] text-amber-400 hover:text-amber-300 font-semibold underline">
+                            Undo AI
+                        </button>
+                    </div>
+                    <p id="aiCritiqueText" class="text-[11px] text-gray-200 leading-relaxed bg-studio-bg/60 p-2.5 rounded-xl border border-studio-border"></p>
+                    <div id="aiStatsRow" class="flex flex-wrap gap-1.5 text-[10px] font-mono text-gray-400"></div>
+                </div>
+            </div>
+
+            <!-- TAB 1: Basic Adjustments -->
+            <div id="tab-adjust" class="tab-content hidden p-5 space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Guhindura Amabara &amp; Urumuri</h2>
+                    <button type="button" id="resetAdjustBtn" class="text-[11px] text-blue-400 hover:text-blue-300 font-medium">Subiza ku 0/100%</button>
+                </div>
+
+                <!-- Brightness -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="brightnessSlider" class="text-gray-300 font-medium">Urumuri (Brightness)</label>
+                        <span id="brightnessVal" class="font-mono text-blue-400">100%</span>
+                    </div>
+                    <input type="range" id="brightnessSlider" min="50" max="150" value="100" class="w-full studio-slider">
+                </div>
+
+                <!-- Contrast -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="contrastSlider" class="text-gray-300 font-medium">Itandukaniro (Contrast)</label>
+                        <span id="contrastVal" class="font-mono text-blue-400">100%</span>
+                    </div>
+                    <input type="range" id="contrastSlider" min="50" max="150" value="100" class="w-full studio-slider">
+                </div>
+
+                <!-- Saturation -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="saturationSlider" class="text-gray-300 font-medium">Ubwinshi bw'Amabara (Saturation)</label>
+                        <span id="saturationVal" class="font-mono text-blue-400">100%</span>
+                    </div>
+                    <input type="range" id="saturationSlider" min="0" max="200" value="100" class="w-full studio-slider">
+                </div>
+
+                <!-- Warmth -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="warmthSlider" class="text-gray-300 font-medium">Ubushyuhe (Warmth)</label>
+                        <span id="warmthVal" class="font-mono text-blue-400">0</span>
+                    </div>
+                    <input type="range" id="warmthSlider" min="-50" max="50" value="0" class="w-full studio-slider">
+                </div>
+
+                <!-- Blur -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="blurSlider" class="text-gray-300 font-medium">Ibihu (Blur)</label>
+                        <span id="blurVal" class="font-mono text-blue-400">0px</span>
+                    </div>
+                    <input type="range" id="blurSlider" min="0" max="20" step="0.5" value="0" class="w-full studio-slider">
+                </div>
+
+                <!-- Orientation Controls -->
+                <div class="pt-2 border-t border-studio-border space-y-2">
+                    <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">Icyerekezo (Rotate &amp; Flip)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="rotateLeftBtn" class="bg-studio-card hover:bg-gray-700 text-xs font-medium py-2 px-2.5 rounded-xl border border-studio-border flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>-90°</span>
+                        </button>
+                        <button type="button" id="rotateRightBtn" class="bg-studio-card hover:bg-gray-700 text-xs font-medium py-2 px-2.5 rounded-xl border border-studio-border flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>+90°</span>
+                        </button>
+                        <button type="button" id="flipHBtn" class="bg-studio-card hover:bg-gray-700 text-xs font-medium py-2 px-2.5 rounded-xl border border-studio-border flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Flip</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Basic LUTs & .CUBE Importer -->
+            <div id="tab-luts" class="tab-content hidden p-5 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Cinema &amp; Color LUTs</h2>
+                        <p class="text-[11px] text-gray-400">Hitamo LUT y'ibanze cyangwa winjize iyawe ya <code class="text-blue-300">.cube</code></p>
+                    </div>
+                    <label for="cubeLutInput" class="cursor-pointer bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shrink-0 transition">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                        <span>Import .CUBE</span>
+                    </label>
+                    <input type="file" id="cubeLutInput" accept=".cube" class="hidden">
+                </div>
+
+                <!-- 6 Built-in Basic LUTs -->
+                <div id="lutGrid" class="grid grid-cols-2 gap-2.5">
+                    <button type="button" data-lut="none" class="lut-btn active text-left p-3 rounded-xl bg-blue-600/20 border border-blue-500 transition">
+                        <div class="text-xs font-bold text-white">None (Umwimerere)</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Original color pass</div>
+                    </button>
+                    <button type="button" data-lut="tealOrange" class="lut-btn text-left p-3 rounded-xl bg-studio-card hover:bg-gray-700 border border-studio-border transition">
+                        <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-teal-400 to-orange-400 inline-block"></span>
+                            Teal &amp; Orange
+                        </div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Cinema shadows &amp; warm skin</div>
+                    </button>
+                    <button type="button" data-lut="rec709" class="lut-btn text-left p-3 rounded-xl bg-studio-card hover:bg-gray-700 border border-studio-border transition">
+                        <div class="text-xs font-bold text-white">Rec.709 Clean</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Balanced broadcast tone</div>
+                    </button>
+                    <button type="button" data-lut="moody" class="lut-btn text-left p-3 rounded-xl bg-studio-card hover:bg-gray-700 border border-studio-border transition">
+                        <div class="text-xs font-bold text-white">Moody Film</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Deep cool shadows &amp; drama</div>
+                    </button>
+                    <button type="button" data-lut="kodak" class="lut-btn text-left p-3 rounded-xl bg-studio-card hover:bg-gray-700 border border-studio-border transition">
+                        <div class="text-xs font-bold text-white">Kodak Gold</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Sunlit analog warmth</div>
+                    </button>
+                    <button type="button" data-lut="matte" class="lut-btn text-left p-3 rounded-xl bg-studio-card hover:bg-gray-700 border border-studio-border transition">
+                        <div class="text-xs font-bold text-white">Matte Fade</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Soft lifted blacks</div>
+                    </button>
+                </div>
+
+                <!-- Custom .CUBE Status Banner (when imported) -->
+                <div id="customLutBanner" class="hidden bg-emerald-950/50 border border-emerald-500/35 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                    <span class="text-emerald-300 font-medium truncate" id="customLutTitle">Custom .CUBE LUT</span>
+                    <button type="button" id="clearCustomLutBtn" class="text-[11px] text-rose-300 hover:underline ml-2 shrink-0">Kuramo</button>
+                </div>
+
+                <!-- LUT Intensity Slider -->
+                <div class="space-y-1.5 pt-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="lutIntensitySlider" class="text-gray-300 font-medium">Imbaraga za LUT (Intensity)</label>
+                        <span id="lutIntensityVal" class="font-mono text-blue-400">80%</span>
+                    </div>
+                    <input type="range" id="lutIntensitySlider" min="0" max="100" value="80" class="w-full studio-slider">
+                </div>
+            </div>
+
+            <!-- TAB 3: Presets (Vivid, B&W, Vintage, Golden Warm) -->
+            <div id="tab-filters" class="tab-content hidden p-5 space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Imiterere Yateguwe (Presets)</h2>
+                <div id="presetGrid" class="grid grid-cols-2 gap-3">
+                    <button type="button" data-preset="normal" class="preset-btn active p-3.5 rounded-2xl bg-blue-600/20 border border-blue-500 text-left transition">
+                        <div class="text-xs font-bold text-white">Normal</div>
+                        <div class="text-[11px] text-gray-400">Isanzwe y'umwimerere</div>
+                    </button>
+                    <button type="button" data-preset="vivid" class="preset-btn p-3.5 rounded-2xl bg-studio-card hover:bg-gray-700 border border-studio-border text-left transition">
+                        <div class="text-xs font-bold text-white">Vivid</div>
+                        <div class="text-[11px] text-gray-400">Amabara akeye cyane</div>
+                    </button>
+                    <button type="button" data-preset="bw" class="preset-btn p-3.5 rounded-2xl bg-studio-card hover:bg-gray-700 border border-studio-border text-left transition">
+                        <div class="text-xs font-bold text-white">Black &amp; White</div>
+                        <div class="text-[11px] text-gray-400">Umukara n'umweru</div>
+                    </button>
+                    <button type="button" data-preset="vintage" class="preset-btn p-3.5 rounded-2xl bg-studio-card hover:bg-gray-700 border border-studio-border text-left transition">
+                        <div class="text-xs font-bold text-white">Vintage</div>
+                        <div class="text-[11px] text-gray-400">Isura ya kera ya film</div>
+                    </button>
+                    <button type="button" data-preset="golden" class="preset-btn p-3.5 rounded-2xl bg-studio-card hover:bg-gray-700 border border-studio-border text-left transition col-span-2">
+                        <div class="text-xs font-bold text-amber-300">Golden Warm</div>
+                        <div class="text-[11px] text-gray-400">Urumuri rushyushye rwa zahabu</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 4: Interactive Crop -->
+            <div id="tab-crop" class="tab-content hidden p-5 space-y-5">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Gukata Ifoto (Crop)</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Kurura agasanduku kari ku ifoto cyangwa hitamo ingano ikwiye.</p>
+                </div>
+
+                <!-- Aspect Ratio Buttons -->
+                <div class="space-y-2">
+                    <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">Ingano (Aspect Ratio)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-ratio="free" class="crop-ratio-btn active bg-blue-600/20 text-blue-300 border border-blue-500 text-xs font-semibold py-2 rounded-xl transition">Freeform</button>
+                        <button type="button" data-ratio="1:1" class="crop-ratio-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">1:1 Square</button>
+                        <button type="button" data-ratio="16:9" class="crop-ratio-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">16:9 Wide</button>
+                        <button type="button" data-ratio="4:5" class="crop-ratio-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">4:5 IG</button>
+                        <button type="button" data-ratio="9:16" class="crop-ratio-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">9:16 Story</button>
+                    </div>
+                </div>
+
+                <!-- Apply / Cancel Crop -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" id="cancelCropBtn" class="bg-studio-card hover:bg-gray-700 text-gray-300 text-xs font-semibold py-2.5 rounded-xl border border-studio-border transition">
+                        Hagarika (Cancel)
+                    </button>
+                    <button type="button" id="applyCropBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-xl shadow-lg shadow-blue-600/25 transition">
+                        Emeza Gukata (Apply)
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 5: Draggable Text Overlays -->
+            <div id="tab-text" class="tab-content hidden p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Kwandika ku Ifoto (Text)</h2>
+                    <button type="button" id="addTextBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Ongeraho</span>
+                    </button>
+                </div>
+
+                <div id="noTextSelectedHint" class="text-xs text-gray-400 bg-studio-card/70 border border-studio-border rounded-xl p-3">
+                    Kanda <strong>Ongeraho</strong> kugira ngo wandike ku ifoto, hanyuma ukurure amagambo aho ushaka ku ifoto.
+                </div>
+
+                <div id="textControlsPanel" class="hidden space-y-3.5">
+                    <div>
+                        <label for="textContentInput" class="text-xs text-gray-300 font-medium block mb-1">Amagambo (Text)</label>
+                        <textarea id="textContentInput" rows="2" class="w-full bg-studio-card border border-studio-border rounded-xl p-2 text-xs text-white focus:outline-none focus:border-blue-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="textFontSelect" class="text-xs text-gray-300 font-medium block mb-1">Inyuguti (Font)</label>
+                            <select id="textFontSelect" class="w-full bg-studio-card border border-studio-border rounded-xl p-2 text-xs text-white focus:outline-none">
+                                <option value="Inter, sans-serif">Inter (Modern)</option>
+                                <option value="'Playfair Display', serif">Playfair (Elegant)</option>
+                                <option value="Oswald, sans-serif">Oswald (Bold Poster)</option>
+                                <option value="Caveat, cursive">Caveat (Handwritten)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="textColorInput" class="text-xs text-gray-300 font-medium block mb-1">Ibara (Color)</label>
+                            <input type="color" id="textColorInput" value="#ffffff" class="w-full h-9 bg-studio-card border border-studio-border rounded-xl p-1 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs">
+                            <label for="textSizeSlider" class="text-gray-300 font-medium">Ingano y'Inyuguti</label>
+                            <span id="textSizeVal" class="font-mono text-blue-400">32px</span>
+                        </div>
+                        <input type="range" id="textSizeSlider" min="14" max="110" value="32" class="w-full studio-slider">
+                    </div>
+
+                    <!-- Style Modes: Shadow vs Pill Background -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" id="toggleTextShadowBtn" class="bg-blue-600/20 text-blue-300 border border-blue-500/40 text-xs font-semibold py-2 rounded-xl transition">
+                            Shadow: ON
+                        </button>
+                        <button type="button" id="toggleTextPillBtn" class="bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-semibold py-2 rounded-xl transition">
+                            Pill BG: OFF
+                        </button>
+                    </div>
+
+                    <button type="button" id="deleteTextBtn" class="w-full bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Siba Aya Magambo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 6: Finish (Auto Enhance, Vignette, Film Grain, White/Polaroid Frame) -->
+            <div id="tab-finish" class="tab-content hidden p-5 space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Finish &amp; Studio Polish</h2>
+                    <button type="button" id="autoEnhanceBtn" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shadow transition">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Auto Enhance</span>
+                    </button>
+                </div>
+
+                <!-- Vignette -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="vignetteSlider" class="text-gray-300 font-medium">Vignette (Igicucu ku Mpande)</label>
+                        <span id="vignetteVal" class="font-mono text-blue-400">0%</span>
+                    </div>
+                    <input type="range" id="vignetteSlider" min="0" max="100" value="0" class="w-full studio-slider">
+                </div>
+
+                <!-- Film Grain -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="grainSlider" class="text-gray-300 font-medium">Film Grain (Umucanga wa Sinema)</label>
+                        <span id="grainVal" class="font-mono text-blue-400">0%</span>
+                    </div>
+                    <input type="range" id="grainSlider" min="0" max="50" value="0" class="w-full studio-slider">
+                </div>
+
+                <!-- White / Polaroid Frame -->
+                <div class="space-y-2.5 pt-2 border-t border-studio-border">
+                    <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">Umuzenguruko w'Ifoto (Frame)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-frame="none" class="frame-btn active bg-blue-600/20 text-blue-300 border border-blue-500 text-xs font-semibold py-2 rounded-xl transition">None</button>
+                        <button type="button" data-frame="white" class="frame-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">White Border</button>
+                        <button type="button" data-frame="polaroid" class="frame-btn bg-studio-card hover:bg-gray-700 text-gray-300 border border-studio-border text-xs font-medium py-2 rounded-xl transition">Polaroid</button>
+                    </div>
+
+                    <div id="frameSizeContainer" class="hidden space-y-1 pt-1">
+                        <div class="flex justify-between text-xs">
+                            <label for="frameSizeSlider" class="text-gray-300 font-medium">Ubunini bw'Umuzenguruko</label>
+                            <span id="frameSizeVal" class="font-mono text-blue-400">6%</span>
+                        </div>
+                        <input type="range" id="frameSizeSlider" min="2" max="18" value="6" class="w-full studio-slider">
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full border border-gray-700 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // =========================================================================
+        // APPLICATION STATE & HISTORY
+        // =========================================================================
+        const state = {
+            image: null,               // Current working HTMLImageElement
+            originalImage: null,       // Unedited source HTMLImageElement for Before/After
+            brightness: 100,
+            contrast: 100,
+            saturation: 100,
+            warmth: 0,
+            sepia: 0,
+            hueRotate: 0,
+            grayscale: 0,
+            blur: 0,
+            rotation: 0,               // 0, 90, 180, 270
+            flipH: false,
+            activeLut: 'none',
+            lutIntensity: 80,
+            customLut3D: null,         // { size, data: Float32Array, name }
+            activePreset: 'normal',
+            vignette: 0,
+            grain: 0,
+            frameStyle: 'none',        // 'none' | 'white' | 'polaroid'
+            frameSize: 6,
+            texts: [],                 // Array of text overlay objects
+            selectedTextId: null,
+            activeTab: 'ai',
+            isComparing: false,
+            splitEnabled: false,
+            splitRatio: 0.5,
+            cropActive: false,
+            cropRatio: 'free',
+            cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, // Normalized 0..1 on canvas wrapper
+            history: [],
+            historyIndex: -1
+        };
+
+        // DOM References
+        const photoInput = document.getElementById('photoInput');
+        const samplePhotoBtn = document.getElementById('samplePhotoBtn');
+        const emptySampleBtn = document.getElementById('emptySampleBtn');
+        const dropZone = document.getElementById('dropZone');
+        const emptyState = document.getElementById('emptyState');
+        const editorStage = document.getElementById('editorStage');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const photoCanvas = document.getElementById('photoCanvas');
+        const ctx = photoCanvas.getContext('2d', { willReadFrequently: true });
+        const dimensionsBadge = document.getElementById('imageDimensionsBadge');
+
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const exportFormat = document.getElementById('exportFormat');
+
+        const holdCompareBtn = document.getElementById('holdCompareBtn');
+        const toggleSplitBtn = document.getElementById('toggleSplitBtn');
+        const splitOverlayContainer = document.getElementById('splitOverlayContainer');
+        const splitDivider = document.getElementById('splitDivider');
+
+        const cropOverlay = document.getElementById('cropOverlay');
+        const cropBox = document.getElementById('cropBox');
+        const textOverlayLayer = document.getElementById('textOverlayLayer');
+
+        // Toast Helper
+        let toastTimeout = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            const messageEl = document.getElementById('toastMessage');
+            messageEl.textContent = msg;
+            banner.classList.remove('opacity-0');
+            banner.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.remove('opacity-100');
+                banner.classList.add('opacity-0');
+            }, 2800);
+        }
+
+        // =========================================================================
+        // SAMPLE PHOTO GENERATOR (Built-in scenic landscape so user can test immediately)
+        // =========================================================================
+        function generateSamplePhotoDataUrl() {
+            const c = document.createElement('canvas');
+            c.width = 1200;
+            c.height = 800;
+            const g = c.getContext('2d');
+
+            // Sky gradient
+            const skyGrad = g.createLinearGradient(0, 0, 0, 480);
+            skyGrad.addColorStop(0, '#0f172a');
+            skyGrad.addColorStop(0.45, '#1d4ed8');
+            skyGrad.addColorStop(0.8, '#f59e0b');
+            skyGrad.addColorStop(1, '#fde68a');
+            g.fillStyle = skyGrad;
+            g.fillRect(0, 0, 1200, 500);
+
+            // Sun disc
+            g.fillStyle = 'rgba(254, 243, 199, 0.9)';
+            g.beginPath();
+            g.arc(840, 290, 68, 0, Math.PI * 2);
+            g.fill();
+
+            // Distant hills
+            g.fillStyle = '#1e3a5f';
+            g.beginPath();
+            g.moveTo(0, 460);
+            g.quadraticCurveTo(320, 320, 650, 450);
+            g.quadraticCurveTo(960, 340, 1200, 440);
+            g.lineTo(1200, 800);
+            g.lineTo(0, 800);
+            g.closePath();
+            g.fill();
+
+            // Foreground valley & lush greenery
+            const landGrad = g.createLinearGradient(0, 440, 0, 800);
+            landGrad.addColorStop(0, '#14532d');
+            landGrad.addColorStop(1, '#052e16');
+            g.fillStyle = landGrad;
+            g.fillRect(0, 450, 1200, 350);
+
+            // Winding path / river reflection
+            g.fillStyle = 'rgba(147, 197, 253, 0.35)';
+            g.beginPath();
+            g.moveTo(760, 455);
+            g.quadraticCurveTo(640, 580, 420, 800);
+            g.lineTo(560, 800);
+            g.quadraticCurveTo(730, 590, 830, 455);
+            g.closePath();
+            g.fill();
+
+            // Stylized acacia / studio silhouettes
+            g.fillStyle = '#091911';
+            [180, 990].forEach((tx, idx) => {
+                const scale = idx === 0 ? 1 : 0.82;
+                g.fillRect(tx - 8 * scale, 400, 16 * scale, 120 * scale);
+                g.beginPath();
+                g.ellipse(tx, 395, 75 * scale, 22 * scale, 0, 0, Math.PI * 2);
+                g.fill();
+            });
+
+            return c.toDataURL('image/jpeg', 0.92);
+        }
+
+        function loadPhotoFromSource(src) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                state.originalImage = img;
+                const clone = new Image();
+                clone.crossOrigin = 'anonymous';
+                clone.onload = () => {
+                    state.image = clone;
+                    resetParametersOnly();
+                    emptyState.classList.add('hidden');
+                    editorStage.classList.remove('hidden');
+                    state.history = [];
+                    state.historyIndex = -1;
+                    captureSnapshot();
+                    renderCanvas();
+                    showToast("Ifoto yageze muri Samuel Photo Studio!");
+                };
+                clone.src = src;
+            };
+            img.src = src;
+        }
+
+        // Upload & Drag-and-Drop Listeners
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => loadPhotoFromSource(ev.target.result);
+            reader.readAsDataURL(file);
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('ring-2', 'ring-blue-500');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('ring-2', 'ring-blue-500');
+            });
+        });
+        dropZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (ev) => loadPhotoFromSource(ev.target.result);
+                reader.readAsDataURL(file);
+            }
+        });
+
+        samplePhotoBtn.addEventListener('click', () => loadPhotoFromSource(generateSamplePhotoDataUrl()));
+        emptySampleBtn.addEventListener('click', () => loadPhotoFromSource(generateSamplePhotoDataUrl()));
+
+        // =========================================================================
+        // UNDO / REDO HISTORY
+        // =========================================================================
+        function captureSnapshot() {
+            if (!state.image) return;
+            const snapshot = {
+                imageSrc: state.image.src,
+                brightness: state.brightness,
+                contrast: state.contrast,
+                saturation: state.saturation,
+                warmth: state.warmth,
+                sepia: state.sepia,
+                hueRotate: state.hueRotate,
+                grayscale: state.grayscale,
+                blur: state.blur,
+                rotation: state.rotation,
+                flipH: state.flipH,
+                activeLut: state.activeLut,
+                lutIntensity: state.lutIntensity,
+                activePreset: state.activePreset,
+                vignette: state.vignette,
+                grain: state.grain,
+                frameStyle: state.frameStyle,
+                frameSize: state.frameSize,
+                texts: JSON.parse(JSON.stringify(state.texts))
+            };
+            state.history = state.history.slice(0, state.historyIndex + 1);
+            state.history.push(snapshot);
+            state.historyIndex = state.history.length - 1;
+            updateHistoryButtons();
+        }
+
+        function applySnapshot(snap) {
+            if (!snap) return;
+            const restoreRest = () => {
+                state.brightness = snap.brightness;
+                state.contrast = snap.contrast;
+                state.saturation = snap.saturation;
+                state.warmth = snap.warmth;
+                state.sepia = snap.sepia;
+                state.hueRotate = snap.hueRotate;
+                state.grayscale = snap.grayscale;
+                state.blur = snap.blur;
+                state.rotation = snap.rotation;
+                state.flipH = snap.flipH;
+                state.activeLut = snap.activeLut;
+                state.lutIntensity = snap.lutIntensity;
+                state.activePreset = snap.activePreset;
+                state.vignette = snap.vignette;
+                state.grain = snap.grain;
+                state.frameStyle = snap.frameStyle;
+                state.frameSize = snap.frameSize;
+                state.texts = JSON.parse(JSON.stringify(snap.texts || []));
+
+                updateSliderUI();
+                updateFinishUI();
+                updateLutUI();
+                renderPresetButtons();
+                renderTextOverlays();
+                renderCanvas();
+                updateHistoryButtons();
+            };
+
+            if (state.image && state.image.src !== snap.imageSrc) {
+                const img = new Image();
+                img.onload = () => {
+                    state.image = img;
+                    restoreRest();
+                };
+                img.src = snap.imageSrc;
+            } else {
+                restoreRest();
+            }
+        }
+
+        function undoEdit() {
+            if (state.historyIndex > 0) {
+                state.historyIndex--;
+                applySnapshot(state.history[state.historyIndex]);
+            }
+        }
+
+        function redoEdit() {
+            if (state.historyIndex < state.history.length - 1) {
+                state.historyIndex++;
+                applySnapshot(state.history[state.historyIndex]);
+            }
+        }
+
+        function updateHistoryButtons() {
+            undoBtn.disabled = state.historyIndex <= 0;
+            redoBtn.disabled = state.historyIndex >= state.history.length - 1;
+        }
+
+        undoBtn.addEventListener('click', undoEdit);
+        redoBtn.addEventListener('click', redoEdit);
+
+        // =========================================================================
+        // RESET & PARAMETER SYNC
+        // =========================================================================
+        function resetParametersOnly() {
+            state.brightness = 100;
+            state.contrast = 100;
+            state.saturation = 100;
+            state.warmth = 0;
+            state.sepia = 0;
+            state.hueRotate = 0;
+            state.grayscale = 0;
+            state.blur = 0;
+            state.rotation = 0;
+            state.flipH = false;
+            state.activeLut = 'none';
+            state.lutIntensity = 80;
+            state.customLut3D = null;
+            state.activePreset = 'normal';
+            state.vignette = 0;
+            state.grain = 0;
+            state.frameStyle = 'none';
+            state.frameSize = 6;
+            state.texts = [];
+            state.selectedTextId = null;
+
+            document.getElementById('customLutBanner').classList.add('hidden');
+            updateSliderUI();
+            updateFinishUI();
+            updateLutUI();
+            renderPresetButtons();
+            renderTextOverlays();
+            syncTextInspector();
+        }
+
+        resetAllBtn.addEventListener('click', () => {
+            if (!state.originalImage) return;
+            const fresh = new Image();
+            fresh.onload = () => {
+                state.image = fresh;
+                resetParametersOnly();
+                captureSnapshot();
+                renderCanvas();
+                showToast("Byose byasubijwe ku mwimerere!");
+            };
+            fresh.src = state.originalImage.src;
+        });
+
+        function updateSliderUI() {
+            document.getElementById('brightnessSlider').value = state.brightness;
+            document.getElementById('brightnessVal').textContent = `${state.brightness}%`;
+
+            document.getElementById('contrastSlider').value = state.contrast;
+            document.getElementById('contrastVal').textContent = `${state.contrast}%`;
+
+            document.getElementById('saturationSlider').value = state.saturation;
+            document.getElementById('saturationVal').textContent = `${state.saturation}%`;
+
+            document.getElementById('warmthSlider').value = state.warmth;
+            document.getElementById('warmthVal').textContent = `${state.warmth > 0 ? '+' : ''}${state.warmth}`;
+
+            document.getElementById('blurSlider').value = state.blur;
+            document.getElementById('blurVal').textContent = `${state.blur}px`;
+        }
+
+        function updateFinishUI() {
+            document.getElementById('vignetteSlider').value = state.vignette;
+            document.getElementById('vignetteVal').textContent = `${state.vignette}%`;
+
+            document.getElementById('grainSlider').value = state.grain;
+            document.getElementById('grainVal').textContent = `${state.grain}%`;
+
+            document.querySelectorAll('.frame-btn').forEach(btn => {
+                const isActive = btn.dataset.frame === state.frameStyle;
+                btn.classList.toggle('active', isActive);
+                btn.classList.toggle('bg-blue-600/20', isActive);
+                btn.classList.toggle('text-blue-300', isActive);
+                btn.classList.toggle('border-blue-500', isActive);
+                btn.classList.toggle('bg-studio-card', !isActive);
+                btn.classList.toggle('text-gray-300', !isActive);
+                btn.classList.toggle('border-studio-border', !isActive);
+            });
+
+            const frameSizeContainer = document.getElementById('frameSizeContainer');
+            frameSizeContainer.classList.toggle('hidden', state.frameStyle === 'none');
+            document.getElementById('frameSizeSlider').value = state.frameSize;
+            document.getElementById('frameSizeVal').textContent = `${state.frameSize}%`;
+        }
+
+        // =========================================================================
+        // TAB SWITCHING (7 STUDIO TABS)
+        // =========================================================================
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                state.activeTab = target;
+
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'text-blue-400', 'border-blue-500', 'text-purple-400', 'border-purple-500', 'font-semibold');
+                    b.classList.add('text-gray-400', 'border-transparent', 'font-medium');
+                });
+
+                btn.classList.remove('text-gray-400', 'border-transparent', 'font-medium');
+                if (target === 'ai') {
+                    btn.classList.add('active', 'text-purple-400', 'border-purple-500', 'font-semibold');
+                } else {
+                    btn.classList.add('active', 'text-blue-400', 'border-blue-500', 'font-semibold');
+                }
+
+                document.querySelectorAll('.tab-content').forEach(panel => panel.classList.add('hidden'));
+                const targetPanel = document.getElementById(`tab-${target}`);
+                if (targetPanel) targetPanel.classList.remove('hidden');
+
+                if (target === 'crop' && state.image) {
+                    enterCropMode();
+                } else {
+                    exitCropMode();
+                }
+            });
+        });
+
+        // =========================================================================
+        // ADJUSTMENTS & ORIENTATION LISTENERS
+        // =========================================================================
+        function bindSlider(sliderId, prop, formatter, onChange) {
+            const slider = document.getElementById(sliderId);
+            const label = document.getElementById(sliderId.replace('Slider', 'Val'));
+            slider.addEventListener('input', () => {
+                const val = Number(slider.value);
+                state[prop] = val;
+                if (label && formatter) label.textContent = formatter(val);
+                if (onChange) onChange(val);
+                renderCanvas();
+            });
+            slider.addEventListener('change', () => captureSnapshot());
+        }
+
+        bindSlider('brightnessSlider', 'brightness', v => `${v}%`);
+        bindSlider('contrastSlider', 'contrast', v => `${v}%`);
+        bindSlider('saturationSlider', 'saturation', v => {
+            state.grayscale = v === 0 ? 100 : 0;
+            return `${v}%`;
+        });
+        bindSlider('warmthSlider', 'warmth', v => {
+            if (v >= 0) {
+                state.sepia = Math.min(65, Math.round(v * 0.9));
+                state.hueRotate = 0;
+            } else {
+                state.sepia = 0;
+                state.hueRotate = Math.max(-28, Math.round(v * 0.45));
+            }
+            return `${v > 0 ? '+' : ''}${v}`;
+        });
+        bindSlider('blurSlider', 'blur', v => `${v}px`);
+
+        document.getElementById('resetAdjustBtn').addEventListener('click', () => {
+            state.brightness = 100;
+            state.contrast = 100;
+            state.saturation = 100;
+            state.warmth = 0;
+            state.sepia = 0;
+            state.hueRotate = 0;
+            state.grayscale = 0;
+            state.blur = 0;
+            updateSliderUI();
+            captureSnapshot();
+            renderCanvas();
+        });
+
+        document.getElementById('rotateLeftBtn').addEventListener('click', () => {
+            if (!state.image) return;
+            state.rotation = (state.rotation + 270) % 360;
+            captureSnapshot();
+            renderCanvas();
+        });
+        document.getElementById('rotateRightBtn').addEventListener('click', () => {
+            if (!state.image) return;
+            state.rotation = (state.rotation + 90) % 360;
+            captureSnapshot();
+            renderCanvas();
+        });
+        document.getElementById('flipHBtn').addEventListener('click', () => {
+            if (!state.image) return;
+            state.flipH = !state.flipH;
+            captureSnapshot();
+            renderCanvas();
+        });
+
+        // =========================================================================
+        // PRESETS (Vivid, B&W, Vintage, Golden Warm)
+        // =========================================================================
+        const PRESET_RECIPES = {
+            normal:  { brightness: 100, contrast: 100, saturation: 100, warmth: 0,  sepia: 0,  hueRotate: 0,   grayscale: 0 },
+            vivid:   { brightness: 105, contrast: 114, saturation: 138, warmth: 6,  sepia: 4,  hueRotate: 0,   grayscale: 0 },
+            bw:      { brightness: 104, contrast: 122, saturation: 0,   warmth: 0,  sepia: 0,  hueRotate: 0,   grayscale: 100 },
+            vintage: { brightness: 97,  contrast: 94,  saturation: 78,  warmth: 24, sepia: 36, hueRotate: -6,  grayscale: 0 },
+            golden:  { brightness: 106, contrast: 108, saturation: 120, warmth: 32, sepia: 24, hueRotate: 4,   grayscale: 0 }
+        };
+
+        function renderPresetButtons() {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const active = btn.dataset.preset === state.activePreset;
+                btn.classList.toggle('active', active);
+                btn.classList.toggle('bg-blue-600/20', active);
+                btn.classList.toggle('border-blue-500', active);
+                btn.classList.toggle('bg-studio-card', !active);
+                btn.classList.toggle('border-studio-border', !active);
+            });
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.preset;
+                const p = PRESET_RECIPES[key];
+                if (!p) return;
+                state.activePreset = key;
+                Object.assign(state, p);
+                updateSliderUI();
+                renderPresetButtons();
+                captureSnapshot();
+                renderCanvas();
+            });
+        });
+
+        // =========================================================================
+        // LUTs & .CUBE PARSER
+        // =========================================================================
+        function updateLutUI() {
+            document.querySelectorAll('.lut-btn').forEach(btn => {
+                const active = btn.dataset.lut === state.activeLut;
+                btn.classList.toggle('active', active);
+                btn.classList.toggle('bg-blue-600/20', active);
+                btn.classList.toggle('border-blue-500', active);
+                btn.classList.toggle('bg-studio-card', !active);
+                btn.classList.toggle('border-studio-border', !active);
+            });
+            document.getElementById('lutIntensitySlider').value = state.lutIntensity;
+            document.getElementById('lutIntensityVal').textContent = `${state.lutIntensity}%`;
+        }
+
+        document.querySelectorAll('.lut-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeLut = btn.dataset.lut;
+                updateLutUI();
+                captureSnapshot();
+                renderCanvas();
+            });
+        });
+
+        document.getElementById('lutIntensitySlider').addEventListener('input', (e) => {
+            state.lutIntensity = Number(e.target.value);
+            document.getElementById('lutIntensityVal').textContent = `${state.lutIntensity}%`;
+            renderCanvas();
+        });
+        document.getElementById('lutIntensitySlider').addEventListener('change', () => captureSnapshot());
+
+        // Parse 3D .cube LUT file
+        function parseCubeLut(text, fileName) {
+            const lines = text.split(/\r?\n/);
+            let size = 0;
+            const entries = [];
+            let title = fileName.replace(/\.cube$/i, '');
+
+            for (const raw of lines) {
+                const line = raw.trim();
+                if (!line || line.startsWith('#')) continue;
+                if (line.startsWith('TITLE')) {
+                    const m = line.match(/TITLE\s+"([^"]+)"/i);
+                    if (m) title = m[1];
+                    continue;
+                }
+                if (line.startsWith('LUT_3D_SIZE')) {
+                    const parts = line.split(/\s+/);
+                    size = parseInt(parts[1], 10);
+                    continue;
+                }
+                if (line.startsWith('DOMAIN_MIN') || line.startsWith('DOMAIN_MAX') || line.startsWith('LUT_1D_SIZE')) {
+                    continue;
+                }
+                const nums = line.split(/\s+/).map(Number);
+                if (nums.length >= 3 && nums.every(n => Number.isFinite(n))) {
+                    entries.push(nums[0], nums[1], nums[2]);
+                }
+            }
+
+            if (!size || entries.length < size * size * size * 3) {
+                throw new Error("Invalid or unsupported .cube LUT format");
+            }
+            return { size, data: new Float32Array(entries), name: title };
+        }
+
+        document.getElementById('cubeLutInput').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = parseCubeLut(ev.target.result, file.name);
+                    state.customLut3D = parsed;
+                    state.activeLut = 'customCube';
+                    document.getElementById('customLutTitle').textContent = `LUT: ${parsed.name} (${parsed.size}³)`;
+                    document.getElementById('customLutBanner').classList.remove('hidden');
+                    updateLutUI();
+                    captureSnapshot();
+                    renderCanvas();
+                    showToast(`LUT "${parsed.name}" yashyizwemo!`);
+                } catch (err) {
+                    showToast("Dosiye ya .cube ntiyashoboye gusomwa neza.");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        document.getElementById('clearCustomLutBtn').addEventListener('click', () => {
+            state.customLut3D = null;
+            state.activeLut = 'none';
+            document.getElementById('customLutBanner').classList.add('hidden');
+            updateLutUI();
+            captureSnapshot();
+            renderCanvas();
+        });
+
+        // Trilinear sample helper for custom 3D LUT
+        function sampleCustomCube(rNorm, gNorm, bNorm) {
+            const lut = state.customLut3D;
+            const n = lut.size;
+            const maxIdx = n - 1;
+            const r = Math.max(0, Math.min(1, rNorm)) * maxIdx;
+            const g = Math.max(0, Math.min(1, gNorm)) * maxIdx;
+            const b = Math.max(0, Math.min(1, bNorm)) * maxIdx;
+
+            const r0 = Math.floor(r), r1 = Math.min(maxIdx, r0 + 1);
+            const g0 = Math.floor(g), g1 = Math.min(maxIdx, g0 + 1);
+            const b0 = Math.floor(b), b1 = Math.min(maxIdx, b0 + 1);
+
+            const dr = r - r0, dg = g - g0, db = b - b0;
+
+            const idx = (x, y, z) => ((z * n + y) * n + x) * 3;
+            const d = lut.data;
+
+            const c000 = idx(r0, g0, b0), c100 = idx(r1, g0, b0);
+            const c010 = idx(r0, g1, b0), c110 = idx(r1, g1, b0);
+            const c001 = idx(r0, g0, b1), c101 = idx(r1, g0, b1);
+            const c011 = idx(r0, g1, b1), c111 = idx(r1, g1, b1);
+
+            const out = [0, 0, 0];
+            for (let ch = 0; ch < 3; ch++) {
+                const v00 = d[c000 + ch] * (1 - dr) + d[c100 + ch] * dr;
+                const v10 = d[c010 + ch] * (1 - dr) + d[c110 + ch] * dr;
+                const v01 = d[c001 + ch] * (1 - dr) + d[c101 + ch] * dr;
+                const v11 = d[c011 + ch] * (1 - dr) + d[c111 + ch] * dr;
+                const v0 = v00 * (1 - dg) + v10 * dg;
+                const v1 = v01 * (1 - dg) + v11 * dg;
+                out[ch] = Math.max(0, Math.min(255, Math.round((v0 * (1 - db) + v1 * db) * 255)));
+            }
+            return out;
+        }
+
+        // Apply built-in or custom LUT across pixel buffer
+        function applyLutToImageData(imageData) {
+            const lutMode = state.activeLut;
+            const strength = state.lutIntensity / 100;
+            if (strength <= 0 || (lutMode === 'none' && !state.customLut3D)) return;
+
+            const px = imageData.data;
+            for (let i = 0; i < px.length; i += 4) {
+                const r = px[i];
+                const g = px[i + 1];
+                const b = px[i + 2];
+                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+                let tr = r, tg = g, tb = b;
+
+                if (lutMode === 'customCube' && state.customLut3D) {
+                    const [cr, cg, cb] = sampleCustomCube(r / 255, g / 255, b / 255);
+                    tr = cr; tg = cg; tb = cb;
+                } else if (lutMode === 'tealOrange') {
+                    // Cool teal in shadows, warm orange in highlights
+                    const shadowWeight = Math.max(0, 1 - lum * 1.4);
+                    const hiWeight = Math.max(0, (lum - 0.35) * 1.5);
+                    tr = r - shadowWeight * 24 + hiWeight * 34;
+                    tg = g + shadowWeight * 12 + hiWeight * 8;
+                    tb = b + shadowWeight * 26 - hiWeight * 22;
+                } else if (lutMode === 'rec709') {
+                    // Gentle S-curve & clean natural saturation
+                    const mid = (r - 128) * 1.08 + 128;
+                    tr = mid + 3;
+                    tg = (g - 128) * 1.08 + 128 + 2;
+                    tb = (b - 128) * 1.06 + 128;
+                } else if (lutMode === 'moody') {
+                    tr = r * 0.92 - 6;
+                    tg = g * 0.96 + 2;
+                    tb = b * 1.08 + 14;
+                } else if (lutMode === 'kodak') {
+                    tr = r * 1.08 + 10;
+                    tg = g * 1.02 + 4;
+                    tb = b * 0.88 - 8;
+                } else if (lutMode === 'matte') {
+                    // Lift blacks
+                    tr = r * 0.88 + 22;
+                    tg = g * 0.88 + 22;
+                    tb = b * 0.90 + 24;
+                }
+
+                px[i]     = Math.max(0, Math.min(255, r + (tr - r) * strength));
+                px[i + 1] = Math.max(0, Math.min(255, g + (tg - g) * strength));
+                px[i + 2] = Math.max(0, Math.min(255, b + (tb - b) * strength));
+            }
+        }
+
+        // =========================================================================
+        // FINISH EFFECTS: AUTO ENHANCE, VIGNETTE, FILM GRAIN, FRAMES
+        // =========================================================================
+        document.getElementById('autoEnhanceBtn').addEventListener('click', () => {
+            if (!state.image) {
+                showToast("Banza ushyiremo ifoto!");
+                return;
+            }
+            state.brightness = 106;
+            state.contrast = 112;
+            state.saturation = 115;
+            state.warmth = 6;
+            state.sepia = 6;
+            state.hueRotate = 0;
+            state.vignette = 15;
+            updateSliderUI();
+            updateFinishUI();
+            captureSnapshot();
+            renderCanvas();
+            showToast("✨ Auto Enhance yakozwe neza!");
+        });
+
+        document.getElementById('vignetteSlider').addEventListener('input', (e) => {
+            state.vignette = Number(e.target.value);
+            document.getElementById('vignetteVal').textContent = `${state.vignette}%`;
+            renderCanvas();
+        });
+        document.getElementById('vignetteSlider').addEventListener('change', () => captureSnapshot());
+
+        document.getElementById('grainSlider').addEventListener('input', (e) => {
+            state.grain = Number(e.target.value);
+            document.getElementById('grainVal').textContent = `${state.grain}%`;
+            renderCanvas();
+        });
+        document.getElementById('grainSlider').addEventListener('change', () => captureSnapshot());
+
+        document.querySelectorAll('.frame-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.frameStyle = btn.dataset.frame;
+                updateFinishUI();
+                captureSnapshot();
+                renderCanvas();
+            });
+        });
+
+        document.getElementById('frameSizeSlider').addEventListener('input', (e) => {
+            state.frameSize = Number(e.target.value);
+            document.getElementById('frameSizeVal').textContent = `${state.frameSize}%`;
+            renderCanvas();
+        });
+        document.getElementById('frameSizeSlider').addEventListener('change', () => captureSnapshot());
+
+        function drawVignetteAndGrain(targetCtx, width, height) {
+            if (state.vignette > 0) {
+                const intensity = state.vignette / 100;
+                const outerR = Math.hypot(width, height) * 0.55;
+                const innerR = outerR * (1 - intensity * 0.65);
+                const grad = targetCtx.createRadialGradient(width / 2, height / 2, innerR, width / 2, height / 2, outerR);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, `rgba(0,0,0,${(intensity * 0.78).toFixed(2)})`);
+                targetCtx.fillStyle = grad;
+                targetCtx.fillRect(0, 0, width, height);
+            }
+
+            if (state.grain > 0) {
+                const grainImg = targetCtx.getImageData(0, 0, width, height);
+                const data = grainImg.data;
+                const amp = (state.grain / 50) * 38;
+                for (let i = 0; i < data.length; i += 4) {
+                    const delta = (Math.random() - 0.5) * 2 * amp;
+                    data[i]     = Math.max(0, Math.min(255, data[i] + delta));
+                    data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + delta));
+                    data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + delta));
+                }
+                targetCtx.putImageData(grainImg, 0, 0);
+            }
+        }
+
+        // =========================================================================
+        // INTERACTIVE CROP TOOL
+        // =========================================================================
+        let cropDragState = null;
+
+        function enterCropMode() {
+            if (!state.image) return;
+            state.cropActive = true;
+            cropOverlay.classList.remove('hidden');
+            positionCropBoxFromNormalized();
+        }
+
+        function exitCropMode() {
+            state.cropActive = false;
+            cropOverlay.classList.add('hidden');
+        }
+
+        function positionCropBoxFromNormalized() {
+            const rect = photoCanvas.getBoundingClientRect();
+            const wrapRect = canvasWrapper.getBoundingClientRect();
+            const offsetLeft = rect.left - wrapRect.left;
+            const offsetTop = rect.top - wrapRect.top;
+
+            cropBox.style.left = `${offsetLeft + state.cropRect.x * rect.width}px`;
+            cropBox.style.top = `${offsetTop + state.cropRect.y * rect.height}px`;
+            cropBox.style.width = `${state.cropRect.w * rect.width}px`;
+            cropBox.style.height = `${state.cropRect.h * rect.height}px`;
+        }
+
+        document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.crop-ratio-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-blue-600/20', 'text-blue-300', 'border-blue-500', 'font-semibold');
+                    b.classList.add('bg-studio-card', 'text-gray-300', 'border-studio-border', 'font-medium');
+                });
+                btn.classList.remove('bg-studio-card', 'text-gray-300', 'border-studio-border', 'font-medium');
+                btn.classList.add('active', 'bg-blue-600/20', 'text-blue-300', 'border-blue-500', 'font-semibold');
+
+                const ratioStr = btn.dataset.ratio;
+                state.cropRatio = ratioStr;
+
+                if (ratioStr === 'free') {
+                    state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+                } else {
+                    const [rw, rh] = ratioStr.split(':').map(Number);
+                    const targetAspect = rw / rh;
+                    const cRect = photoCanvas.getBoundingClientRect();
+                    const canvasAspect = cRect.width / Math.max(1, cRect.height);
+
+                    let w = 0.75, h = 0.75;
+                    if (targetAspect > canvasAspect) {
+                        w = 0.8;
+                        h = (w * canvasAspect) / targetAspect;
+                    } else {
+                        h = 0.8;
+                        w = (h * targetAspect) / canvasAspect;
+                    }
+                    w = Math.min(0.95, w);
+                    h = Math.min(0.95, h);
+                    state.cropRect = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+                }
+                positionCropBoxFromNormalized();
+            });
+        });
+
+        function startCropInteraction(e, handle = 'move') {
+            if (!state.cropActive) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const pt = e.touches ? e.touches[0] : e;
+            cropDragState = {
+                handle,
+                startX: pt.clientX,
+                startY: pt.clientY,
+                startRect: { ...state.cropRect }
+            };
+        }
+
+        cropBox.addEventListener('mousedown', (e) => startCropInteraction(e, 'move'));
+        cropBox.addEventListener('touchstart', (e) => startCropInteraction(e, 'move'), { passive: false });
+
+        document.querySelectorAll('.crop-handle').forEach(hEl => {
+            const hName = hEl.dataset.handle;
+            hEl.addEventListener('mousedown', (e) => startCropInteraction(e, hName));
+            hEl.addEventListener('touchstart', (e) => startCropInteraction(e, hName), { passive: false });
+        });
+
+        function handleCropMove(e) {
+            if (!cropDragState) return;
+            const pt = e.touches ? e.touches[0] : e;
+            const cRect = photoCanvas.getBoundingClientRect();
+            const dx = (pt.clientX - cropDragState.startX) / Math.max(1, cRect.width);
+            const dy = (pt.clientY - cropDragState.startY) / Math.max(1, cRect.height);
+            const sr = cropDragState.startRect;
+            const minSize = 0.08;
+
+            let nx = sr.x, ny = sr.y, nw = sr.w, nh = sr.h;
+            const h = cropDragState.handle;
+
+            if (h === 'move') {
+                nx = Math.max(0, Math.min(1 - sr.w, sr.x + dx));
+                ny = Math.max(0, Math.min(1 - sr.h, sr.y + dy));
+            } else {
+                if (h.includes('e')) nw = Math.max(minSize, Math.min(1 - sr.x, sr.w + dx));
+                if (h.includes('s')) nh = Math.max(minSize, Math.min(1 - sr.y, sr.h + dy));
+                if (h.includes('w')) {
+                    const maxDelta = sr.w - minSize;
+                    const clampedDx = Math.max(-sr.x, Math.min(maxDelta, dx));
+                    nx = sr.x + clampedDx;
+                    nw = sr.w - clampedDx;
+                }
+                if (h.includes('n')) {
+                    const maxDelta = sr.h - minSize;
+                    const clampedDy = Math.max(-sr.y, Math.min(maxDelta, dy));
+                    ny = sr.y + clampedDy;
+                    nh = sr.h - clampedDy;
+                }
+
+                // Enforce locked aspect ratio if selected
+                if (state.cropRatio !== 'free') {
+                    const [rw, rh] = state.cropRatio.split(':').map(Number);
+                    const aspect = (rw / rh) / (cRect.width / Math.max(1, cRect.height));
+                    nh = nw / aspect;
+                    if (ny + nh > 1) {
+                        nh = 1 - ny;
+                        nw = nh * aspect;
+                    }
+                }
+            }
+
+            state.cropRect = { x: nx, y: ny, w: nw, h: nh };
+            positionCropBoxFromNormalized();
+        }
+
+        function endCropInteraction() {
+            cropDragState = null;
+        }
+
+        window.addEventListener('mousemove', handleCropMove);
+        window.addEventListener('touchmove', handleCropMove, { passive: false });
+        window.addEventListener('mouseup', endCropInteraction);
+        window.addEventListener('touchend', endCropInteraction);
+
+        document.getElementById('cancelCropBtn').addEventListener('click', () => {
+            exitCropMode();
+            document.querySelector('.tab-btn[data-tab="adjust"]').click();
+        });
+
+        document.getElementById('applyCropBtn').addEventListener('click', () => {
+            if (!state.image) return;
+            // Render current edited canvas at full resolution and slice cropRect
+            const fullCanvas = buildEditedCanvas(false);
+            const sx = Math.round(state.cropRect.x * fullCanvas.width);
+            const sy = Math.round(state.cropRect.y * fullCanvas.height);
+            const sw = Math.max(10, Math.round(state.cropRect.w * fullCanvas.width));
+            const sh = Math.max(10, Math.round(state.cropRect.h * fullCanvas.height));
+
+            const croppedCanvas = document.createElement('canvas');
+            croppedCanvas.width = sw;
+            croppedCanvas.height = sh;
+            croppedCanvas.getContext('2d').drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+            const croppedImg = new Image();
+            croppedImg.onload = () => {
+                state.image = croppedImg;
+                // Reset already-baked filters/rotation/vignette/grain so they aren't double-applied
+                state.brightness = 100;
+                state.contrast = 100;
+                state.saturation = 100;
+                state.warmth = 0;
+                state.sepia = 0;
+                state.hueRotate = 0;
+                state.grayscale = 0;
+                state.blur = 0;
+                state.rotation = 0;
+                state.flipH = false;
+                state.activeLut = 'none';
+                state.vignette = 0;
+                state.grain = 0;
+                state.frameStyle = 'none';
+                state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+
+                updateSliderUI();
+                updateFinishUI();
+                updateLutUI();
+                exitCropMode();
+                captureSnapshot();
+                renderCanvas();
+                showToast("Ifoto yakaswe neza!");
+            };
+            croppedImg.src = croppedCanvas.toDataURL('image/png');
+        });
+
+        // =========================================================================
+        // DRAGGABLE TEXT OVERLAYS
+        // =========================================================================
+        const textContentInput = document.getElementById('textContentInput');
+        const textFontSelect = document.getElementById('textFontSelect');
+        const textColorInput = document.getElementById('textColorInput');
+        const textSizeSlider = document.getElementById('textSizeSlider');
+        const textSizeVal = document.getElementById('textSizeVal');
+        const toggleTextShadowBtn = document.getElementById('toggleTextShadowBtn');
+        const toggleTextPillBtn = document.getElementById('toggleTextPillBtn');
+
+        function getSelectedText() {
+            return state.texts.find(t => t.id === state.selectedTextId) || null;
+        }
+
+        function syncTextInspector() {
+            const item = getSelectedText();
+            const panel = document.getElementById('textControlsPanel');
+            const hint = document.getElementById('noTextSelectedHint');
+
+            if (!item) {
+                panel.classList.add('hidden');
+                hint.classList.remove('hidden');
+                return;
+            }
+            panel.classList.remove('hidden');
+            hint.classList.add('hidden');
+
+            textContentInput.value = item.text;
+            textFontSelect.value = item.fontFamily;
+            textColorInput.value = item.color;
+            textSizeSlider.value = item.fontSize;
+            textSizeVal.textContent = `${item.fontSize}px`;
+
+            toggleTextShadowBtn.textContent = `Shadow: ${item.shadow ? 'ON' : 'OFF'}`;
+            toggleTextShadowBtn.classList.toggle('bg-blue-600/20', item.shadow);
+            toggleTextShadowBtn.classList.toggle('text-blue-300', item.shadow);
+            toggleTextShadowBtn.classList.toggle('border-blue-500/40', item.shadow);
+            toggleTextShadowBtn.classList.toggle('bg-studio-card', !item.shadow);
+            toggleTextShadowBtn.classList.toggle('text-gray-300', !item.shadow);
+            toggleTextShadowBtn.classList.toggle('border-studio-border', !item.shadow);
+
+            toggleTextPillBtn.textContent = `Pill BG: ${item.pillBg ? 'ON' : 'OFF'}`;
+            toggleTextPillBtn.classList.toggle('bg-blue-600/20', item.pillBg);
+            toggleTextPillBtn.classList.toggle('text-blue-300', item.pillBg);
+            toggleTextPillBtn.classList.toggle('border-blue-500/40', item.pillBg);
+            toggleTextPillBtn.classList.toggle('bg-studio-card', !item.pillBg);
+            toggleTextPillBtn.classList.toggle('text-gray-300', !item.pillBg);
+            toggleTextPillBtn.classList.toggle('border-studio-border', !item.pillBg);
+        }
+
+        function renderTextOverlays() {
+            textOverlayLayer.innerHTML = '';
+            const cRect = photoCanvas.getBoundingClientRect();
+            const wRect = canvasWrapper.getBoundingClientRect();
+            const leftOff = cRect.left - wRect.left;
+            const topOff = cRect.top - wRect.top;
+            const scaleFactor = cRect.width / Math.max(1, photoCanvas.width || 1000);
+
+            textOverlayLayer.style.left = `${leftOff}px`;
+            textOverlayLayer.style.top = `${topOff}px`;
+            textOverlayLayer.style.width = `${cRect.width}px`;
+            textOverlayLayer.style.height = `${cRect.height}px`;
+
+            state.texts.forEach(item => {
+                const el = document.createElement('div');
+                el.className = `text-overlay-item pointer-events-auto ${item.id === state.selectedTextId ? 'selected' : ''}`;
+                el.textContent = item.text;
+                el.style.left = `${item.x * 100}%`;
+                el.style.top = `${item.y * 100}%`;
+                el.style.transform = 'translate(-50%, -50%)';
+                el.style.fontFamily = item.fontFamily;
+                el.style.fontSize = `${Math.max(11, Math.round(item.fontSize * Math.max(0.45, scaleFactor)))}px`;
+                el.style.color = item.color;
+                el.style.fontWeight = '700';
+
+                if (item.pillBg) {
+                    el.style.backgroundColor = 'rgba(0, 0, 0, 0.65)';
+                    el.style.padding = '4px 12px';
+                    el.style.borderRadius = '9999px';
+                }
+                if (item.shadow) {
+                    el.style.textShadow = '0 2px 10px rgba(0, 0, 0, 0.85)';
+                }
+
+                const startDragText = (e) => {
+                    e.stopPropagation();
+                    state.selectedTextId = item.id;
+                    syncTextInspector();
+                    renderTextOverlays();
+
+                    const pt = e.touches ? e.touches[0] : e;
+                    const startClientX = pt.clientX;
+                    const startClientY = pt.clientY;
+                    const startX = item.x;
+                    const startY = item.y;
+
+                    const onMove = (ev) => {
+                        const p = ev.touches ? ev.touches[0] : ev;
+                        const box = textOverlayLayer.getBoundingClientRect();
+                        item.x = Math.max(0.05, Math.min(0.95, startX + (p.clientX - startClientX) / Math.max(1, box.width)));
+                        item.y = Math.max(0.05, Math.min(0.95, startY + (p.clientY - startClientY) / Math.max(1, box.height)));
+                        el.style.left = `${item.x * 100}%`;
+                        el.style.top = `${item.y * 100}%`;
+                    };
+
+                    const onUp = () => {
+                        window.removeEventListener('mousemove', onMove);
+                        window.removeEventListener('touchmove', onMove);
+                        window.removeEventListener('mouseup', onUp);
+                        window.removeEventListener('touchend', onUp);
+                        captureSnapshot();
+                    };
+
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('touchmove', onMove, { passive: false });
+                    window.addEventListener('mouseup', onUp);
+                    window.addEventListener('touchend', onUp);
+                };
+
+                el.addEventListener('mousedown', startDragText);
+                el.addEventListener('touchstart', startDragText, { passive: false });
+                textOverlayLayer.appendChild(el);
+            });
+        }
+
+        document.getElementById('addTextBtn').addEventListener('click', () => {
+            if (!state.image) {
+                showToast("Banza ushyiremo ifoto mbere yo kwandikaho!");
+                return;
+            }
+            const newText = {
+                id: 'txt_' + Date.now(),
+                text: 'Samuel Studio',
+                x: 0.5,
+                y: 0.5,
+                fontFamily: 'Inter, sans-serif',
+                fontSize: 36,
+                color: '#ffffff',
+                shadow: true,
+                pillBg: false
+            };
+            state.texts.push(newText);
+            state.selectedTextId = newText.id;
+            syncTextInspector();
+            renderTextOverlays();
+            captureSnapshot();
+        });
+
+        textContentInput.addEventListener('input', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.text = textContentInput.value;
+            renderTextOverlays();
+        });
+        textContentInput.addEventListener('change', () => captureSnapshot());
+
+        textFontSelect.addEventListener('change', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.fontFamily = textFontSelect.value;
+            renderTextOverlays();
+            captureSnapshot();
+        });
+
+        textColorInput.addEventListener('input', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.color = textColorInput.value;
+            renderTextOverlays();
+        });
+        textColorInput.addEventListener('change', () => captureSnapshot());
+
+        textSizeSlider.addEventListener('input', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.fontSize = Number(textSizeSlider.value);
+            textSizeVal.textContent = `${item.fontSize}px`;
+            renderTextOverlays();
+        });
+        textSizeSlider.addEventListener('change', () => captureSnapshot());
+
+        toggleTextShadowBtn.addEventListener('click', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.shadow = !item.shadow;
+            syncTextInspector();
+            renderTextOverlays();
+            captureSnapshot();
+        });
+
+        toggleTextPillBtn.addEventListener('click', () => {
+            const item = getSelectedText();
+            if (!item) return;
+            item.pillBg = !item.pillBg;
+            syncTextInspector();
+            renderTextOverlays();
+            captureSnapshot();
+        });
+
+        document.getElementById('deleteTextBtn').addEventListener('click', () => {
+            if (!state.selectedTextId) return;
+            state.texts = state.texts.filter(t => t.id !== state.selectedTextId);
+            state.selectedTextId = state.texts[0]?.id || null;
+            syncTextInspector();
+            renderTextOverlays();
+            captureSnapshot();
+        });
+
+        // =========================================================================
+        // BEFORE / AFTER COMPARISON & SPLIT SCREEN
+        // =========================================================================
+        holdCompareBtn.addEventListener('mousedown', () => {
+            state.isComparing = true;
+            renderCanvas();
+        });
+        holdCompareBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            state.isComparing = true;
+            renderCanvas();
+        }, { passive: false });
+
+        ['mouseup', 'mouseleave', 'touchend'].forEach(evt => {
+            holdCompareBtn.addEventListener(evt, () => {
+                if (state.isComparing) {
+                    state.isComparing = false;
+                    renderCanvas();
+                }
+            });
+        });
+
+        toggleSplitBtn.addEventListener('click', () => {
+            state.splitEnabled = !state.splitEnabled;
+            toggleSplitBtn.classList.toggle('border-purple-500', state.splitEnabled);
+            toggleSplitBtn.classList.toggle('bg-purple-950/50', state.splitEnabled);
+            splitOverlayContainer.classList.toggle('hidden', !state.splitEnabled);
+            positionSplitOverlay();
+            renderCanvas();
+        });
+
+        function positionSplitOverlay() {
+            if (!state.splitEnabled) return;
+            const cRect = photoCanvas.getBoundingClientRect();
+            const wRect = canvasWrapper.getBoundingClientRect();
+            splitOverlayContainer.style.left = `${cRect.left - wRect.left}px`;
+            splitOverlayContainer.style.top = `${cRect.top - wRect.top}px`;
+            splitOverlayContainer.style.width = `${cRect.width}px`;
+            splitOverlayContainer.style.height = `${cRect.height}px`;
+            splitDivider.style.left = `${state.splitRatio * 100}%`;
+        }
+
+        function startSplitDrag(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const onMove = (ev) => {
+                const pt = ev.touches ? ev.touches[0] : ev;
+                const box = splitOverlayContainer.getBoundingClientRect();
+                state.splitRatio = Math.max(0.05, Math.min(0.95, (pt.clientX - box.left) / Math.max(1, box.width)));
+                splitDivider.style.left = `${state.splitRatio * 100}%`;
+                renderCanvas();
+            };
+            const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchend', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchend', onUp);
+        }
+
+        splitDivider.addEventListener('mousedown', startSplitDrag);
+        splitDivider.addEventListener('touchstart', startSplitDrag, { passive: false });
+
+        // =========================================================================
+        // CORE CANVAS RENDERING ENGINE
+        // =========================================================================
+        function buildEditedCanvas(includeTexts = true) {
+            const img = state.image;
+            const swapDims = (state.rotation % 180) !== 0;
+            const baseW = swapDims ? img.height : img.width;
+            const baseH = swapDims ? img.width : img.height;
+
+            // Compute outer frame dimensions if enabled
+            let padTop = 0, padSide = 0, padBottom = 0;
+            if (state.frameStyle === 'white') {
+                padSide = Math.round(Math.min(baseW, baseH) * (state.frameSize / 100));
+                padTop = padSide;
+                padBottom = padSide;
+            } else if (state.frameStyle === 'polaroid') {
+                padSide = Math.round(Math.min(baseW, baseH) * (state.frameSize / 100));
+                padTop = padSide;
+                padBottom = Math.round(padSide * 2.6);
+            }
+
+            const outW = baseW + padSide * 2;
+            const outH = baseH + padTop + padBottom;
+
+            const workCanvas = document.createElement('canvas');
+            workCanvas.width = outW;
+            workCanvas.height = outH;
+            const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+            if (state.frameStyle !== 'none') {
+                wCtx.fillStyle = '#ffffff';
+                wCtx.fillRect(0, 0, outW, outH);
+            }
+
+            // Draw rotated/flipped image inside inner photo box
+            wCtx.save();
+            wCtx.translate(padSide + baseW / 2, padTop + baseH / 2);
+            wCtx.rotate((state.rotation * Math.PI) / 180);
+            wCtx.scale(state.flipH ? -1 : 1, 1);
+
+            wCtx.filter = [
+                `brightness(${state.brightness}%)`,
+                `contrast(${state.contrast}%)`,
+                `saturate(${state.saturation}%)`,
+                `sepia(${state.sepia}%)`,
+                `hue-rotate(${state.hueRotate}deg)`,
+                `grayscale(${state.grayscale}%)`,
+                state.blur > 0 ? `blur(${state.blur}px)` : ''
+            ].filter(Boolean).join(' ') || 'none';
+
+            wCtx.drawImage(img, -img.width / 2, -img.height / 2, img.width, img.height);
+            wCtx.restore();
+
+            // Apply pixel-level LUT grading inside photo area
+            const photoData = wCtx.getImageData(padSide, padTop, baseW, baseH);
+            applyLutToImageData(photoData);
+            wCtx.putImageData(photoData, padSide, padTop);
+
+            // Apply vignette & grain inside photo area
+            const tempFinish = document.createElement('canvas');
+            tempFinish.width = baseW;
+            tempFinish.height = baseH;
+            const fCtx = tempFinish.getContext('2d');
+            fCtx.drawImage(workCanvas, padSide, padTop, baseW, baseH, 0, 0, baseW, baseH);
+            drawVignetteAndGrain(fCtx, baseW, baseH);
+            wCtx.drawImage(tempFinish, padSide, padTop);
+
+            // Draw text overlays directly onto final canvas (for export/bake)
+            if (includeTexts && state.texts.length > 0) {
+                state.texts.forEach(item => {
+                    if (!item.text) return;
+                    const tx = padSide + item.x * baseW;
+                    const ty = padTop + item.y * baseH;
+                    const fontSizePx = Math.max(12, Math.round(item.fontSize * (baseW / 1000)));
+
+                    wCtx.save();
+                    wCtx.font = `700 ${fontSizePx}px ${item.fontFamily}`;
+                    wCtx.textAlign = 'center';
+                    wCtx.textBaseline = 'middle';
+
+                    const lines = item.text.split('\n');
+                    const lineHeight = fontSizePx * 1.18;
+
+                    if (item.pillBg) {
+                        const maxLineW = Math.max(...lines.map(l => wCtx.measureText(l).width));
+                        const boxW = maxLineW + fontSizePx * 0.9;
+                        const boxH = lines.length * lineHeight + fontSizePx * 0.45;
+                        wCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                        wCtx.beginPath();
+                        wCtx.roundRect(tx - boxW / 2, ty - boxH / 2, boxW, boxH, boxH / 2);
+                        wCtx.fill();
+                    }
+
+                    if (item.shadow) {
+                        wCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                        wCtx.shadowBlur = Math.max(4, fontSizePx * 0.25);
+                        wCtx.shadowOffsetY = Math.max(2, fontSizePx * 0.08);
+                    }
+
+                    wCtx.fillStyle = item.color;
+                    lines.forEach((line, idx) => {
+                        const ly = ty + (idx - (lines.length - 1) / 2) * lineHeight;
+                        wCtx.fillText(line, tx, ly);
+                    });
+                    wCtx.restore();
+                });
+            }
+
+            return workCanvas;
+        }
+
+        function renderCanvas() {
+            if (!state.image) return;
+
+            const editedCanvas = buildEditedCanvas(false);
+            photoCanvas.width = editedCanvas.width;
+            photoCanvas.height = editedCanvas.height;
+            dimensionsBadge.textContent = `${editedCanvas.width} × ${editedCanvas.height} px`;
+
+            ctx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+
+            if (state.isComparing && state.originalImage) {
+                ctx.drawImage(state.originalImage, 0, 0, photoCanvas.width, photoCanvas.height);
+            } else if (state.splitEnabled && state.originalImage) {
+                const splitX = Math.round(photoCanvas.width * state.splitRatio);
+                // Left side: Original
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, splitX, photoCanvas.height);
+                ctx.clip();
+                ctx.drawImage(state.originalImage, 0, 0, photoCanvas.width, photoCanvas.height);
+                ctx.restore();
+
+                // Right side: Edited
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(splitX, 0, photoCanvas.width - splitX, photoCanvas.height);
+                ctx.clip();
+                ctx.drawImage(editedCanvas, 0, 0);
+                ctx.restore();
+            } else {
+                ctx.drawImage(editedCanvas, 0, 0);
+            }
+
+            requestAnimationFrame(() => {
+                renderTextOverlays();
+                positionSplitOverlay();
+                if (state.cropActive) positionCropBoxFromNormalized();
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (state.image) {
+                renderTextOverlays();
+                positionSplitOverlay();
+                if (state.cropActive) positionCropBoxFromNormalized();
+            }
+        });
+
+        // =========================================================================
+        // EXPORT PHOTO (JPG / PNG)
+        // =========================================================================
+        exportBtn.addEventListener('click', () => {
+            if (!state.image) {
+                showToast("Banza ushyiremo ifoto mbere yo kubika!");
+                return;
+            }
+            const finalCanvas = buildEditedCanvas(true);
+            const mime = exportFormat.value;
+            const ext = mime === 'image/png' ? 'png' : 'jpg';
+            const quality = mime === 'image/jpeg' ? 0.94 : undefined;
+
+            const dataUrl = finalCanvas.toDataURL(mime, quality);
+            const link = document.createElement('a');
+            link.download = `samuel-photo-studio-edited-${Date.now()}.${ext}`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Ifoto yabitswe nka ${ext.toUpperCase()}!`);
+        });
+
+        // =========================================================================
+        // GEMINI AI STUDIO: VISION ANALYSIS & NATURAL LANGUAGE COLORIST
+        // =========================================================================
+        const aiAnalyzeBtn = document.getElementById('aiAnalyzeBtn');
+        const aiPromptInput = document.getElementById('aiPromptInput');
+        const aiPromptApplyBtn = document.getElementById('aiPromptApplyBtn');
+        const aiLoadingBox = document.getElementById('aiLoadingBox');
+        const aiResultCard = document.getElementById('aiResultCard');
+        const aiRecipeNameEl = document.getElementById('aiRecipeName');
+        const aiCritiqueTextEl = document.getElementById('aiCritiqueText');
+        const aiStatsRowEl = document.getElementById('aiStatsRow');
+
+        function getDownscaledBase64Image() {
+            if (!state.image) return null;
+            const maxDim = 640;
+            const scale = Math.min(1, maxDim / Math.max(state.image.width, state.image.height));
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = Math.max(1, Math.round(state.image.width * scale));
+            tempCanvas.height = Math.max(1, Math.round(state.image.height * scale));
+            const tCtx = tempCanvas.getContext('2d');
+            tCtx.drawImage(state.image, 0, 0, tempCanvas.width, tempCanvas.height);
+            return tempCanvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+        }
+
+        async function fetchGeminiWithRetry(url, payload, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const errBody = await response.text();
+                        throw new Error(errBody || `HTTP ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function applyAiColorRecipe(recipe) {
+            if (!recipe || !state.image) return;
+
+            const clamp = (val, min, max, fallback) => {
+                const n = Number(val);
+                return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+            };
+
+            const brightness = clamp(recipe.brightness, 50, 150, 100);
+            const contrast = clamp(recipe.contrast, 50, 150, 100);
+            const saturation = clamp(recipe.saturation, 0, 200, 100);
+            const warmth = clamp(recipe.warmth, -50, 50, 0);
+            const vignette = clamp(recipe.vignette, 0, 100, 0);
+            const grain = clamp(recipe.grain, 0, 50, 0);
+            const lutIntensity = clamp(recipe.lutIntensity, 0, 100, 80);
+
+            const validLuts = ['none', 'tealOrange', 'rec709', 'moody', 'kodak', 'matte'];
+            const chosenLut = validLuts.includes(recipe.lut) ? recipe.lut : 'none';
+
+            state.brightness = brightness;
+            state.contrast = contrast;
+            state.saturation = saturation;
+            if (warmth >= 0) {
+                state.sepia = Math.min(60, Math.round(warmth * 0.9));
+                state.hueRotate = 0;
+            } else {
+                state.sepia = 0;
+                state.hueRotate = Math.max(-25, Math.round(warmth * 0.45));
+            }
+            state.grayscale = saturation === 0 ? 100 : 0;
+            state.blur = 0;
+            state.vignette = vignette;
+            state.grain = grain;
+            state.activeLut = chosenLut;
+            state.lutIntensity = lutIntensity;
+            state.activePreset = 'ai';
+
+            updateSliderUI();
+            updateFinishUI();
+            updateLutUI();
+            renderPresetButtons();
+            renderCanvas();
+            captureSnapshot();
+
+            aiRecipeNameEl.textContent = recipe.recipeName || 'AI Color Grade';
+            aiCritiqueTextEl.textContent = recipe.critique || 'Ifoto yatunganyijwe neza na Gemini AI!';
+            aiStatsRowEl.innerHTML = `
+                <span class="bg-studio-bg px-2 py-0.5 rounded border border-studio-border">Bri: ${brightness}%</span>
+                <span class="bg-studio-bg px-2 py-0.5 rounded border border-studio-border">Con: ${contrast}%</span>
+                <span class="bg-studio-bg px-2 py-0.5 rounded border border-studio-border">Sat: ${saturation}%</span>
+                <span class="bg-studio-bg px-2 py-0.5 rounded border border-studio-border">LUT: ${chosenLut}</span>
+            `;
+            aiResultCard.classList.remove('hidden');
+        }
+
+        async function runGeminiPhotoColorist(userCustomPrompt = '') {
+            if (!state.image) {
+                showToast("Banza ushyiremo ifoto mbere yo gukoresha AI!");
+                return;
+            }
+
+            const base64Image = getDownscaledBase64Image();
+            if (!base64Image) return;
+
+            aiLoadingBox.classList.remove('hidden');
+            aiAnalyzeBtn.disabled = true;
+            aiPromptApplyBtn.disabled = true;
+
+            const systemInstruction = `You are a master film colorist and professional photographer assisting a creator using "Samuel Photo Studio".
+Analyze the attached photo's lighting, exposure, skin tones, shadows, and mood (plus any user styling request).
+Return ONLY a valid JSON object matching the exact schema with tasteful, balanced photo-editing parameters:
+- brightness: 50 to 150 (100 is neutral)
+- contrast: 50 to 150 (100 is neutral)
+- saturation: 0 to 200 (100 is neutral; use 0 ONLY if black-and-white is requested)
+- warmth: -50 to 50 (negative for cool blue tones, positive for warm golden tones, 0 neutral)
+- vignette: 0 to 100 (subtle edge darkening, usually 10-35)
+- grain: 0 to 50 (subtle film texture, usually 0-20)
+- lut: one of "none", "tealOrange", "rec709", "moody", "kodak", "matte"
+- lutIntensity: 0 to 100
+- recipeName: catchy 2-4 word style name (e.g. "Kigali Golden Hour", "Moody Cinema Night")
+- critique: encouraging 1-2 sentence bilingual tip in Kinyarwanda and English explaining what you improved in the photo.`;
+
+            const promptText = userCustomPrompt.trim()
+                ? `Apply this creative look to the photo: "${userCustomPrompt.trim()}". Tailor the values to suit the image's actual lighting.`
+                : `Analyze this photo's lighting, colors, and mood, and automatically grade it to look its absolute best.`;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            { text: promptText },
+                            {
+                                inlineData: {
+                                    mimeType: "image/jpeg",
+                                    data: base64Image
+                                }
+                            }
+                        ]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            recipeName: { type: "STRING" },
+                            critique: { type: "STRING" },
+                            brightness: { type: "NUMBER" },
+                            contrast: { type: "NUMBER" },
+                            saturation: { type: "NUMBER" },
+                            warmth: { type: "NUMBER" },
+                            vignette: { type: "NUMBER" },
+                            grain: { type: "NUMBER" },
+                            lut: { type: "STRING" },
+                            lutIntensity: { type: "NUMBER" }
+                        },
+                        required: [
+                            "recipeName",
+                            "critique",
+                            "brightness",
+                            "contrast",
+                            "saturation",
+                            "warmth",
+                            "vignette",
+                            "grain",
+                            "lut",
+                            "lutIntensity"
+                        ]
+                    }
+                }
+            };
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            try {
+                const result = await fetchGeminiWithRetry(apiUrl, payload);
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Empty AI response");
+                const parsedRecipe = JSON.parse(rawText);
+                applyAiColorRecipe(parsedRecipe);
+                showToast(`✨ AI yakoresheje "${parsedRecipe.recipeName}"!`);
+            } catch (error) {
+                showToast("AI yananiwe gusesengura ubu. Ongera ugerageze.");
+            } finally {
+                aiLoadingBox.classList.add('hidden');
+                aiAnalyzeBtn.disabled = false;
+                aiPromptApplyBtn.disabled = false;
+            }
+        }
+
+        aiAnalyzeBtn.addEventListener('click', () => runGeminiPhotoColorist(''));
+        aiPromptApplyBtn.addEventListener('click', () => {
+            const text = aiPromptInput.value.trim();
+            if (!text) {
+                showToast("Andika icyifuzo cyangwa ukande ku ngero ziri hasi.");
+                aiPromptInput.focus();
+                return;
+            }
+            runGeminiPhotoColorist(text);
+        });
+
+        document.querySelectorAll('.ai-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const promptStr = chip.dataset.aiPrompt;
+                aiPromptInput.value = promptStr;
+                runGeminiPhotoColorist(promptStr);
+            });
+        });
+
+        document.getElementById('aiUndoBtn').addEventListener('click', () => {
+            undoEdit();
+            aiResultCard.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
