@@ -127,7 +127,7 @@
           <span class="font-extrabold tracking-wider text-sm md:text-base bg-gradient-to-r from-white via-blue-200 to-violet-300 bg-clip-text text-transparent">SAMUEL</span>
           <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">PRO STUDIO</span>
         </div>
-        <p class="text-[10px] text-slate-400 hidden sm:block">Skin Finer • Curves • Color Wheels • FX • Canvas</p>
+        <p class="text-[10px] text-slate-400 hidden sm:block">Skin Finer • Look 709 & Log • Curves • Color Wheels • FX</p>
       </div>
     </div>
 
@@ -137,6 +137,11 @@
         <span>Import</span>
       </label>
       <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+      <button id="btnLook709" title="Log to Look 709 Color Grade" class="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-200 border border-cyan-500/40 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
+        <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-cyan-300"></i>
+        <span class="hidden sm:inline">Look 709</span>
+      </button>
 
       <button id="btnAutoEnhance" title="One-Click Smart Auto Enhance" class="bg-violet-600/20 hover:bg-violet-600/30 text-violet-200 border border-violet-500/40 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-300"></i>
@@ -280,7 +285,7 @@
         </div>
         <h1 class="text-xl font-extrabold text-white tracking-tight">SAMUEL PHOTO STUDIO</h1>
         <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-          Skin Finer, Tone Curve, 3-Way Color Wheels, Film Grain & Light Leaks, Portrait Depth Blur, na Canvas Formats byose hamwe.
+          Skin Finer, Look 709 & Log, Tone Curve, 3-Way Color Wheels, Film Grain & Light Leaks, Portrait Depth Blur, na Canvas Formats byose hamwe.
         </p>
         <div class="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center">
           <label for="fileInput" class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
@@ -646,6 +651,7 @@
 
     const freeLUTs = [
       { name: 'None (Original)', r: [1,0,0], g: [0,1,0], b: [0,0,1], bias: [0,0,0] },
+      { name: 'Log to Rec.709 Pro', r: [1.10,-0.03,-0.02], g: [-0.02,1.06,-0.01], b: [-0.04,0.03,1.08], bias: [4,2,-2] },
       { name: 'Cinema Teal & Orange', r: [1.14,-0.06,-0.04], g: [-0.02,1.03,0.02], b: [-0.08,0.08,1.12], bias: [6,0,-6] },
       { name: 'Kodak Portra 400', r: [1.08,0.04,-0.02], g: [0.02,1.03,0.01], b: [0.0,0.03,0.96], bias: [8,4,-2] },
       { name: 'Fuji Vivid Velvia', r: [1.15,-0.05,-0.05], g: [-0.04,1.12,-0.03], b: [-0.04,-0.02,1.15], bias: [-3,-3,-2] },
@@ -660,14 +666,14 @@
     ];
 
     const freePresets = [
+      { name: 'Log → Look 709', values: { exposure: 6, contrast: 14, highlights: -16, shadows: 18, vibrance: 14, clarity: 10, curveShadow: -16, curveHighlight: 16, lutIndex: 1, lutIntensity: 85 } },
       { name: 'Studio Beauty Glow', values: { exposure: 8, contrast: 8, highlights: -16, shadows: 20, temp: 10, skinSmooth: 35, skinTextureKeep: 75, skinGlow: 25, vibrance: 12 } },
-      { name: 'Natural Skin Finer', values: { exposure: 5, contrast: 6, highlights: -10, shadows: 14, temp: 12, skinSmooth: 28, skinTextureKeep: 80, skinDodgeBurn: 15, lutIndex: 2 } },
-      { name: 'Cinematic Drama', values: { exposure: -4, contrast: 24, highlights: -25, shadows: 12, clarity: 22, curveShadow: -18, curveHighlight: 18, lutIndex: 1 } },
-      { name: 'Analog Film 35mm', values: { contrast: 12, curveFade: 20, filmGrain: 35, halation: 25, lightLeak: 20, lutIndex: 4 } },
+      { name: 'Natural Skin Finer', values: { exposure: 5, contrast: 6, highlights: -10, shadows: 14, temp: 12, skinSmooth: 28, skinTextureKeep: 80, skinDodgeBurn: 15, lutIndex: 3 } },
+      { name: 'Cinematic Drama', values: { exposure: -4, contrast: 24, highlights: -25, shadows: 12, clarity: 22, curveShadow: -18, curveHighlight: 18, lutIndex: 2 } },
+      { name: 'Analog Film 35mm', values: { contrast: 12, curveFade: 20, filmGrain: 35, halation: 25, lightLeak: 20, lutIndex: 5 } },
       { name: 'Portrait Depth Pop', values: { exposure: 6, contrast: 12, vibrance: 16, depthBlur: 45, depthFocusSize: 40, vignette: -18 } },
       { name: 'Matte Editorial', values: { contrast: -8, curveFade: 28, shadows: 16, saturation: -10, vignette: -15 } },
-      { name: 'Crisp Commercial Ads', values: { exposure: 8, contrast: 18, clarity: 25, sharpen: 35, whites: 12, blacks: -10 } },
-      { name: 'Noir Monochrome', values: { contrast: 28, clarity: 25, filmGrain: 25, vignette: -35, lutIndex: 10 } }
+      { name: 'Noir Monochrome', values: { contrast: 28, clarity: 25, filmGrain: 25, vignette: -35, lutIndex: 11 } }
     ];
 
     const sliderRegistry = {};
@@ -755,21 +761,18 @@
       createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Sharpening', min: 0, max: 100 });
       createProSlider(detailBox, { key: 'vignette', targetObj: state.adj, label: 'Vignette', min: -100, max: 100 });
 
-      // Skin Finer sliders
       const skinBox = document.getElementById('sliders-skin');
       createProSlider(skinBox, { key: 'skinSmooth', targetObj: state.adj, label: 'Skin Finer Softness', min: 0, max: 100 });
       createProSlider(skinBox, { key: 'skinTextureKeep', targetObj: state.adj, label: 'Texture / Pore Keep (%)', min: 0, max: 100, defaultVal: 65 });
       createProSlider(skinBox, { key: 'skinGlow', targetObj: state.adj, label: 'Studio Skin Glow', min: 0, max: 100 });
       createProSlider(skinBox, { key: 'skinDodgeBurn', targetObj: state.adj, label: 'Micro Dodge & Burn', min: -100, max: 100 });
 
-      // Tone Curve sliders
       const curveBox = document.getElementById('sliders-curve');
       createProSlider(curveBox, { key: 'curveShadow', targetObj: state.adj, label: 'Curve Shadows (Darks)', min: -100, max: 100 });
       createProSlider(curveBox, { key: 'curveMidtone', targetObj: state.adj, label: 'Curve Midtones', min: -100, max: 100 });
       createProSlider(curveBox, { key: 'curveHighlight', targetObj: state.adj, label: 'Curve Highlights (Lights)', min: -100, max: 100 });
       createProSlider(curveBox, { key: 'curveFade', targetObj: state.adj, label: 'Matte Film Fade', min: 0, max: 100 });
 
-      // 3-Way Color Wheels sliders
       const wheelsBox = document.getElementById('sliders-wheels');
       createProSlider(wheelsBox, { key: 'wheelShadowHue', targetObj: state.adj, label: 'Shadows Wheel Hue', min: 0, max: 360, defaultVal: 220 });
       createProSlider(wheelsBox, { key: 'wheelShadowAmt', targetObj: state.adj, label: 'Shadows Wheel Amount', min: 0, max: 100 });
@@ -778,13 +781,11 @@
       createProSlider(wheelsBox, { key: 'wheelHighHue', targetObj: state.adj, label: 'Highlights Wheel Hue', min: 0, max: 360, defaultVal: 45 });
       createProSlider(wheelsBox, { key: 'wheelHighAmt', targetObj: state.adj, label: 'Highlights Wheel Amount', min: 0, max: 100 });
 
-      // Creative FX sliders
       const fxBox = document.getElementById('sliders-creative-fx');
       createProSlider(fxBox, { key: 'filmGrain', targetObj: state.adj, label: 'Film Grain', min: 0, max: 100 });
       createProSlider(fxBox, { key: 'halation', targetObj: state.adj, label: 'Film Halation Glow', min: 0, max: 100 });
       createProSlider(fxBox, { key: 'lightLeak', targetObj: state.adj, label: 'Warm Light Leak', min: 0, max: 100 });
 
-      // Portrait Depth Blur sliders
       const depthBox = document.getElementById('sliders-depth-blur');
       createProSlider(depthBox, { key: 'depthBlur', targetObj: state.adj, label: 'Portrait Background Blur', min: 0, max: 100 });
       createProSlider(depthBox, { key: 'depthFocusSize', targetObj: state.adj, label: 'Subject Focus Area (%)', min: 15, max: 85, defaultVal: 42 });
@@ -871,6 +872,15 @@
       });
     }
 
+    // One-Click Log -> Look 709 Grade
+    document.getElementById('btnLook709').onclick = () => {
+      if (!state.hasImage) return;
+      Object.assign(state.adj, defaultAdj, freePresets[0].values);
+      syncAllSlidersUI();
+      buildLutsAndPresetsUI();
+      scheduleRender();
+    };
+
     // One-Click Smart Auto AI Enhance
     document.getElementById('btnAutoEnhance').onclick = () => {
       if (!state.hasImage) return;
@@ -884,7 +894,6 @@
       scheduleRender();
     };
 
-    // Quick Tone Curve Presets
     document.getElementById('btnCurveS').onclick = () => {
       state.adj.curveShadow = -22;
       state.adj.curveMidtone = 4;
@@ -902,7 +911,6 @@
       scheduleRender();
     };
 
-    // Bake Skin Finer pass directly onto baseCanvas
     document.getElementById('btnApplySkinFiner').onclick = () => {
       if (!state.hasImage) return;
       const w = state.baseCanvas.width, h = state.baseCanvas.height;
@@ -1233,15 +1241,12 @@
           let g = data[i + 1];
           let b = data[i + 2];
 
-          // White Balance
           r += a.temp * 0.65 + a.tint * 0.25;
           g -= a.tint * 0.45;
           b -= a.temp * 0.65 - a.tint * 0.25;
 
-          // Exposure
           r *= expFactor; g *= expFactor; b *= expFactor;
 
-          // Dehaze
           if (a.dehaze !== 0) {
             const dh = a.dehaze * 0.35;
             r = (r - dh) * (1 + a.dehaze / 220);
@@ -1249,7 +1254,6 @@
             b = (b - dh) * (1 + a.dehaze / 220);
           }
 
-          // Contrast & Clarity
           const totalContrast = a.contrast + a.clarity * 0.45;
           if (totalContrast !== 0) {
             const cf = (259 * (totalContrast * 1.1 + 255)) / (255 * (259 - totalContrast * 1.1));
@@ -1258,7 +1262,6 @@
             b = cf * (b - 128) + 128;
           }
 
-          // Highlights, Shadows, Whites, Blacks
           const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
           if (a.highlights !== 0 && lum > 0.5) {
             const delta = a.highlights * 0.65 * ((lum - 0.5) * 2);
@@ -1277,7 +1280,6 @@
             r += dB; g += dB; b += dB;
           }
 
-          // Tone Curve (Shadows, Midtones, Highlights + Matte Fade)
           if (a.curveShadow !== 0 || a.curveMidtone !== 0 || a.curveHighlight !== 0 || a.curveFade > 0) {
             const shW = Math.max(0, 1 - lum * 2);
             const midW = Math.max(0, 1 - Math.abs(lum - 0.5) * 2.5);
@@ -1292,7 +1294,6 @@
             }
           }
 
-          // Skin Finer Soft Glow & Micro Dodge/Burn on warm skin tones
           if (a.skinGlow > 0 || a.skinDodgeBurn !== 0) {
             const isWarmSkin = r > g && g > b && r > 60;
             if (isWarmSkin) {
@@ -1307,7 +1308,6 @@
             }
           }
 
-          // Vibrance & Saturation
           if (a.vibrance !== 0 || a.saturation !== 0) {
             const avg = (r + g + b) / 3;
             const maxC = Math.max(r, g, b);
@@ -1319,7 +1319,6 @@
             b = avg + (b - avg) * satMult;
           }
 
-          // HSL Color Mixer
           if (hasHslChange) {
             let [h, s, l] = rgbToHsl(clamp255(r), clamp255(g), clamp255(b));
             if (s > 0.04) {
@@ -1339,7 +1338,6 @@
             }
           }
 
-          // 3-Way Color Wheels
           if (a.wheelShadowAmt > 0 && lum < 0.45) {
             const amt = (a.wheelShadowAmt / 280) * ((0.45 - lum) / 0.45);
             r = r * (1 - amt) + wheelShRgb[0] * amt;
@@ -1360,7 +1358,6 @@
             b = b * (1 - amt) + wheelHiRgb[2] * amt;
           }
 
-          // LUT Mix
           if (lutMix > 0) {
             const lr = r * lut.r[0] + g * lut.r[1] + b * lut.r[2] + lut.bias[0];
             const lg = r * lut.g[0] + g * lut.g[1] + b * lut.g[2] + lut.bias[1];
@@ -1370,7 +1367,6 @@
             b = b * (1 - lutMix) + lb * lutMix;
           }
 
-          // Local Masking
           if (state.mask.type !== 'none') {
             let mAlpha = 0;
             const nx = (x / sw) * 100;
@@ -1416,27 +1412,23 @@
             }
           }
 
-          // Halation on bright highlights
           if (a.halation > 0 && lum > 0.72) {
             const hAmt = (a.halation / 100) * ((lum - 0.72) / 0.28) * 32;
             r += hAmt; g += hAmt * 0.25;
           }
 
-          // Warm Light Leak from top-right corner
           if (a.lightLeak > 0) {
             const leakFactor = Math.max(0, 1 - Math.hypot((x / sw) - 0.85, (y / sh) - 0.15) * 1.45);
             const lk = (a.lightLeak / 100) * leakFactor * 95;
             r += lk; g += lk * 0.55; b += lk * 0.12;
           }
 
-          // Film Grain
           if (a.filmGrain > 0) {
             const noise = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
             const gAmt = (noise - 0.5) * (a.filmGrain * 0.55);
             r += gAmt; g += gAmt; b += gAmt;
           }
 
-          // Vignette
           if (a.vignette !== 0) {
             const dRatio = Math.hypot(x - cx, y - cy) / maxDist;
             const vig = 1 + (a.vignette / 100) * Math.pow(dRatio, 1.8);
@@ -1451,7 +1443,6 @@
 
       wCtx.putImageData(imgData, 0, 0);
 
-      // Portrait Depth Blur (Background focus outside center area)
       if (a.depthBlur > 0) {
         const blurred = document.createElement('canvas');
         blurred.width = sw; blurred.height = sh;
@@ -1488,7 +1479,6 @@
         ctx.restore();
       }
 
-      // Interactive Wipe Slider (Before on left, After on right)
       if (state.wipeMode) {
         const splitX = Math.max(2, Math.min(sw - 2, Math.round(sw * state.wipePos)));
         ctx.drawImage(srcCanvas, sx, sy, Math.round(sw * state.wipePos), sh, 0, 0, splitX, sh);
