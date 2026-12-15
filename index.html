@@ -1,1 +1,1616 @@
-input[type="range"].studio-slider { -webkit-appearance: none; appearance: none; height: 7px; border-radius: 9999px; background: #2e384d; outline: none; touch-action: pan-y; } input[type="range"].studio-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: 2.5px solid #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); transition: transform 0.1s ease, background-color 0.1s ease; } input[type="range"].studio-slider::-webkit-slider-thumb:hover, input[type="range"].studio-slider:active::-webkit-slider-thumb { transform: scale(1.16); background: #60a5fa; } input[type="range"].studio-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: 2.5px solid #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); } .pro-num-pill { background: #0f172a; border: 1px solid #2e384d; border-radius: 0.45rem; padding: 1px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: #60a5fa; width: 54px; text-align: right; } .pro-num-pill:focus { outline: none; border-color: #3b82f6; color: #ffffff; } .pro-step-btn { width: 24px; height: 24px; border-radius: 0.45rem; background: #1e2636; border: 1px solid #2e384d; color: #cbd5e1; font-weight: 800; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; touch-action: manipulation; transition: background-color 0.1s ease, color 0.1s ease; } .pro-step-btn:hover { background: #334155; color: #ffffff; } .pro-step-btn:active { background: #2563eb; color: #ffffff; } .canvas-stage-bg { const state = { image: null, originalImage: null, previewProxyImage: null, previewProxyScale: 1, isInteractingSlider: false, rafRenderId: null, fullResSettleTimer: null, // Global Adjustments exposure: 100, function initMasksForImage(width, height) { const rMask = document.createElement('canvas'); rMask.width = width; rMask.height = height; state.retouchMaskCanvas = rMask; const lMask = document.createElement('canvas'); lMask.width = width; lMask.height = height; state.localMaskCanvas = lMask; } function rebuildPreviewProxy(img) { if (!img) { state.previewProxyImage = null; state.previewProxyScale = 1; return; } const maxProxySide = 960; const longest = Math.max(img.width, img.height); if (longest <= maxProxySide) { state.previewProxyImage = img; state.previewProxyScale = 1; return; } const scale = maxProxySide / longest; const pCan = document.createElement('canvas'); pCan.width = Math.max(1, Math.round(img.width * scale)); pCan.height = Math.max(1, Math.round(img.height * scale)); const pCtx = pCan.getContext('2d'); pCtx.imageSmoothingEnabled = true; pCtx.imageSmoothingQuality = 'high'; pCtx.drawImage(img, 0, 0, pCan.width, pCan.height); state.previewProxyImage = pCan; state.previewProxyScale = scale; } function scheduleLiveRender(useProxy = true) { if (!state.image) return; state.isInteractingSlider = useProxy; if (state.rafRenderId) cancelAnimationFrame(state.rafRenderId); state.rafRenderId = requestAnimationFrame(() => { state.rafRenderId = null; renderCanvas(useProxy); }); clearTimeout(state.fullResSettleTimer); if (useProxy) { state.fullResSettleTimer = setTimeout(() => { state.isInteractingSlider = false; renderCanvas(false); }, 180); } } function flushFullResRender() { clearTimeout(state.fullResSettleTimer); if (state.rafRenderId) { cancelAnimationFrame(state.rafRenderId); state.rafRenderId = null; } state.isInteractingSlider = false; renderCanvas(false); } function loadPhotoFromSource(src) { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { state.originalImage = img; const clone = new Image(); clone.crossOrigin = 'anonymous'; clone.onload = () => { state.image = clone; rebuildPreviewProxy(clone); resetParametersOnly(); initMasksForImage(clone.width, clone.height); emptyState.classList.add('hidden'); editorStage.classList.remove('hidden'); state.history = []; state.historyIndex = -1; captureSnapshot(); renderCanvas(false); updateActiveToolIndicator(); showToast("Ifoto yageze muri Samuel Photo Studio!"); }; clone.src = src; }; img.src = src; } if (state.image && state.image.src !== snap.imageSrc) { const img = new Image(); img.onload = () => { state.image = img; rebuildPreviewProxy(img); restoreState(); }; img.src = snap.imageSrc; } else { restoreState(); } } function syncAllUIFromState() { const setVal = (sId, vId, val, suf = '') => { const s = document.getElementById(sId); const v = document.getElementById(vId); if (s) { s.value = val; updateSliderFillTrack(s); } if (v) { if (v.tagName === 'INPUT') v.value = val; else v.textContent = `${val}${suf}`; } }; setVal('exposureSlider', 'exposureVal', state.exposure, '%'); renderLayersList(); renderTextOverlays(); syncTextInspector(); } function updateSliderFillTrack(slider) { if (!slider) return; const min = Number(slider.min ?? 0); const max = Number(slider.max ?? 100); const val = Number(slider.value ?? 0); const pct = max > min ? ((val - min) / (max - min)) * 100 : 0; slider.style.background = `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${pct}%, #2e384d ${pct}%, #2e384d 100%)`; } function upgradeAllProSliders() { document.querySelectorAll('input[type="range"].studio-slider').forEach(slider => { if (slider.dataset.proUpgraded === '1') return; slider.dataset.proUpgraded = '1'; const defaultVal = Number(slider.getAttribute('value') ?? slider.defaultValue ?? 0); slider.dataset.defaultValue = String(defaultVal); const wrapper = slider.parentElement; const headerRow = wrapper?.querySelector('div'); const labelEl = headerRow?.querySelector('label'); const readoutEl = headerRow?.querySelector('span[id$="Val"]'); if (labelEl) { labelEl.title = 'Double-click to reset'; labelEl.classList.add('cursor-pointer', 'select-none'); labelEl.addEventListener('dblclick', () => { slider.value = defaultVal; updateSliderFillTrack(slider); slider.dispatchEvent(new Event('input', { bubbles: true })); slider.dispatchEvent(new Event('change', { bubbles: true })); }); } if (headerRow) { const rightControls = document.createElement('div'); rightControls.className = 'flex items-center gap-1'; const numInput = document.createElement('input'); numInput.type = 'number'; numInput.id = readoutEl ? readoutEl.id : `${slider.id}_num`; numInput.min = slider.min; numInput.max = slider.max; numInput.step = slider.step || '1'; numInput.value = slider.value; numInput.className = 'pro-num-pill'; numInput.ariaLabel = `${labelEl ? labelEl.textContent : slider.id} value`; numInput.addEventListener('change', () => { const min = Number(slider.min); const max = Number(slider.max); let parsed = Number(numInput.value); if (!Number.isFinite(parsed)) parsed = Number(slider.value); parsed = Math.max(min, Math.min(max, parsed)); slider.value = parsed; numInput.value = parsed; updateSliderFillTrack(slider); slider.dispatchEvent(new Event('input', { bubbles: true })); slider.dispatchEvent(new Event('change', { bubbles: true })); }); const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.title = 'Reset adjustment'; resetBtn.textContent = '↺'; resetBtn.className = 'text-[11px] text-gray-400 hover:text-sky-400 px-1 rounded transition'; resetBtn.addEventListener('click', () => { slider.value = defaultVal; numInput.value = defaultVal; updateSliderFillTrack(slider); slider.dispatchEvent(new Event('input', { bubbles: true })); slider.dispatchEvent(new Event('change', { bubbles: true })); }); if (readoutEl) readoutEl.replaceWith(rightControls); else headerRow.appendChild(rightControls); rightControls.appendChild(numInput); rightControls.appendChild(resetBtn); } const trackRow = document.createElement('div'); trackRow.className = 'flex items-center gap-1.5'; const minusBtn = document.createElement('button'); minusBtn.type = 'button'; minusBtn.className = 'pro-step-btn'; minusBtn.textContent = '−'; minusBtn.title = 'Decrease (-)'; const plusBtn = document.createElement('button'); plusBtn.type = 'button'; plusBtn.className = 'pro-step-btn'; plusBtn.textContent = '+'; plusBtn.title = 'Increase (+)'; const applyStep = (delta) => { const min = Number(slider.min); const max = Number(slider.max); const step = Number(slider.step || 1); const next = Math.max(min, Math.min(max, Number(slider.value) + delta * step)); slider.value = next; updateSliderFillTrack(slider); slider.dispatchEvent(new Event('input', { bubbles: true })); slider.dispatchEvent(new Event('change', { bubbles: true })); }; minusBtn.addEventListener('click', () => applyStep(-1)); plusBtn.addEventListener('click', () => applyStep(1)); slider.addEventListener('input', () => { updateSliderFillTrack(slider); const pill = document.getElementById(slider.id.replace('Slider', 'Val')); if (pill && pill.tagName === 'INPUT') pill.value = slider.value; }); slider.replaceWith(trackRow); trackRow.appendChild(minusBtn); trackRow.appendChild(slider); trackRow.appendChild(plusBtn); updateSliderFillTrack(slider); }); } resetAllBtn.addEventListener('click', () => { if (!state.originalImage) return; const fresh = new Image(); fresh.onload = () => { state.image = fresh; rebuildPreviewProxy(fresh); resetParametersOnly(); initMasksForImage(fresh.width, fresh.height); captureSnapshot(); renderCanvas(false); showToast("Byose byasubijwe ku mwimerere!"); }; fresh.src = state.originalImage.src; }); document.getElementById('skinTexturePreserveSlider').addEventListener('input', (e) => { state.skinTexturePreserve = Number(e.target.value); scheduleLiveRender(true); }); document.getElementById('skinTexturePreserveSlider').addEventListener('change', () => flushFullResRender()); ['localBrightness', 'localContrast', 'localSaturation', 'localWarmth', 'localClarity'].forEach(prop => { const slider = document.getElementById(`${prop}Slider`); slider.addEventListener('input', () => { state[prop] = Number(slider.value); scheduleLiveRender(true); }); slider.addEventListener('change', () => flushFullResRender()); }); const bakedImg = new Image(); bakedImg.onload = () => { state.image = bakedImg; rebuildPreviewProxy(bakedImg); state.retouchMaskCanvas.getContext('2d').clearRect(0, 0, w, h); state.localBrightness = 0; state.localContrast = 0; state.localSaturation = 0; state.localWarmth = 0; state.localClarity = 0; syncAllUIFromState(); captureSnapshot(); renderCanvas(false); showToast("✅ Retouch yemejwe!"); }; bakedImg.src = bakeCanvas.toDataURL('image/png'); }); wCtx.putImageData(srcData, 0, 0); const healedImg = new Image(); healedImg.onload = () => { state.image = healedImg; rebuildPreviewProxy(healedImg); renderCanvas(false); }; healedImg.src = work.toDataURL('image/png'); } // Camera Raw Sliders (60fps Preview Proxy during drag -> Full-Res on release) [ ['crTempSlider', 'crTemp', 'crTempVal'], ['crTintSlider', 'crTint', 'crTintVal'], ['crExposureSlider', 'crExposure', 'crExposureVal'], ['crContrastSlider', 'crContrast', 'crContrastVal'], ['crWhitesSlider', 'crWhites', 'crWhitesVal'], ['crBlacksSlider', 'crBlacks', 'crBlacksVal'], ['crClaritySlider', 'crClarity', 'crClarityVal'], ['crDehazeSlider', 'crDehaze', 'crDehazeVal'], ['crVibranceSlider', 'crVibrance', 'crVibranceVal'], ['crTextureSlider', 'crTexture', 'crTextureVal'] ].forEach(([sId, prop]) => { const s = document.getElementById(sId); s.addEventListener('input', () => { state[prop] = Number(s.value); scheduleLiveRender(true); }); s.addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); }); [ ['maskCenterXSlider', 'maskCenterX', 'maskCenterXVal', '%'], ['maskCenterYSlider', 'maskCenterY', 'maskCenterYVal', '%'], ['maskRadiusSlider', 'maskRadius', 'maskRadiusVal', '%'], ['maskFeatherValSlider', 'maskFeather', 'maskFeatherVal', '%'], ['maskExposureSlider', 'maskExposure', 'maskExposureVal', ''], ['maskContrastSlider', 'maskContrast', 'maskContrastVal', ''], ['maskSatSlider', 'maskSat', 'maskSatVal', ''], ['maskTempSlider', 'maskTemp', 'maskTempVal', ''] ].forEach(([sId, prop]) => { const s = document.getElementById(sId); s.addEventListener('input', () => { state[prop] = Number(s.value); scheduleLiveRender(true); }); s.addEventListener('change', () => flushFullResRender()); }); const img = new Image(); img.onload = () => { state.image = img; rebuildPreviewProxy(img); state.maskExposure = 0; state.maskContrast = 0; state.maskSat = 0; state.maskTemp = 0; if (state.localMaskCanvas) state.localMaskCanvas.getContext('2d').clearRect(0, 0, w, h); syncAllUIFromState(); captureSnapshot(); renderCanvas(false); showToast("✅ Mask yemejwe ku ifoto!"); }; img.src = can.toDataURL('image/png'); }); ['hslHue', 'hslSat', 'hslLum'].forEach((idBase, idx) => { const key = ['h', 's', 'l'][idx]; const slider = document.getElementById(`${idBase}Slider`); slider.addEventListener('input', () => { state.hsl[state.activeHslBand][key] = Number(slider.value); scheduleLiveRender(true); }); slider.addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); }); const updated = new Image(); updated.onload = () => { state.image = updated; rebuildPreviewProxy(updated); renderCanvas(false); }; updated.src = work.toDataURL('image/png'); } document.getElementById('customBgColorPicker').addEventListener('input', (e) => { state.bgMode = e.target.value; syncAllUIFromState(); scheduleLiveRender(true); }); document.getElementById('customBgColorPicker').addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); document.getElementById('resetBgBtn').addEventListener('click', () => { state.bgAlphaMask = null; state.bgMode = 'transparent'; syncAllUIFromState(); captureSnapshot(); renderCanvas(); }); document.getElementById('applyBgToBaseBtn').addEventListener('click', () => { if (!state.image) return; const baked = buildEditedCanvas(false, false, false); const img = new Image(); img.onload = () => { state.image = img; rebuildPreviewProxy(img); state.bgAlphaMask = null; state.bgMode = 'transparent'; initMasksForImage(img.width, img.height); syncAllUIFromState(); captureSnapshot(); renderCanvas(false); showToast("✅ Background nshya yemejwe!"); }; img.src = baked.toDataURL('image/png'); }); // ========================================================================= // GLOBAL ADJUSTMENTS, HSL, LUTS & FREE PRESETS // ========================================================================= function bindGlobalSlider(sliderId, prop) { const slider = document.getElementById(sliderId); slider.addEventListener('input', () => { state[prop] = Number(slider.value); scheduleLiveRender(true); }); slider.addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); } bindGlobalSlider('exposureSlider', 'exposure'); bindGlobalSlider('contrastSlider', 'contrast'); bindGlobalSlider('highlightsSlider', 'highlights'); bindGlobalSlider('shadowsSlider', 'shadows'); bindGlobalSlider('saturationSlider', 'saturation'); bindGlobalSlider('warmthSlider', 'warmth'); bindGlobalSlider('tintSlider', 'tint'); bindGlobalSlider('sharpnessSlider', 'sharpness'); document.getElementById('resetAdjustBtn').addEventListener('click', () => { state.exposure = 100; state.contrast = 100; state.highlights = 0; state.shadows = 0; state.saturation = 100; state.warmth = 0; state.tint = 0; state.sharpness = 0; syncAllUIFromState(); captureSnapshot(); renderCanvas(); }); document.querySelectorAll('.lut-btn').forEach(btn => { btn.addEventListener('click', () => { state.activeLut = btn.dataset.lut; syncAllUIFromState(); captureSnapshot(); renderCanvas(); }); }); document.getElementById('lutIntensitySlider').addEventListener('input', (e) => { state.lutIntensity = Number(e.target.value); scheduleLiveRender(true); }); document.getElementById('lutIntensitySlider').addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); document.getElementById('applyCropBtn').addEventListener('click', () => { if (!state.image) return; const fullCanvas = buildEditedCanvas(false, false, false); const sx = Math.round(state.cropRect.x * fullCanvas.width), sy = Math.round(state.cropRect.y * fullCanvas.height); const sw = Math.max(10, Math.round(state.cropRect.w * fullCanvas.width)), sh = Math.max(10, Math.round(state.cropRect.h * fullCanvas.height)); const cropped = document.createElement('canvas'); cropped.width = sw; cropped.height = sh; cropped.getContext('2d').drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh); const img = new Image(); img.onload = () => { state.image = img; rebuildPreviewProxy(img); resetParametersOnly(); initMasksForImage(sw, sh); state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }; exitCropMode(); captureSnapshot(); renderCanvas(false); showToast("Ifoto yakaswe neza!"); }; img.src = cropped.toDataURL('image/png'); }); bindGlobalSlider('vignetteSlider', 'vignette'); bindGlobalSlider('lensDistortSlider', 'lensDistort'); bindGlobalSlider('chromaticFringeSlider', 'chromaticFringe'); bindGlobalSlider('grainSlider', 'grain'); document.querySelectorAll('.frame-btn').forEach(btn => { btn.addEventListener('click', () => { state.frameStyle = btn.dataset.frame; syncAllUIFromState(); captureSnapshot(); renderCanvas(); }); }); document.getElementById('frameSizeSlider').addEventListener('input', (e) => { state.frameSize = Number(e.target.value); scheduleLiveRender(true); }); document.getElementById('frameSizeSlider').addEventListener('change', () => flushFullResRender()); document.getElementById('watermarkEnabledCheckbox').addEventListener('change', (e) => { state.watermarkEnabled = e.target.checked; captureSnapshot(); renderCanvas(); }); document.getElementById('watermarkTextInput').addEventListener('input', (e) => { state.watermarkText = e.target.value; scheduleLiveRender(true); }); document.getElementById('watermarkCornerSelect').addEventListener('change', (e) => { state.watermarkCorner = e.target.value; captureSnapshot(); renderCanvas(); }); document.getElementById('watermarkOpacitySlider').addEventListener('input', (e) => { state.watermarkOpacity = Number(e.target.value); scheduleLiveRender(true); }); document.getElementById('watermarkOpacitySlider').addEventListener('change', () => flushFullResRender()); document.getElementById('watermarkScaleSlider').addEventListener('input', (e) => { state.watermarkScale = Number(e.target.value); scheduleLiveRender(true); }); document.getElementById('watermarkScaleSlider').addEventListener('change', () => flushFullResRender()); // ========================================================================= // MASTER COMPOSITING PIPELINE & PRO DOWNLOAD // ========================================================================= function buildEditedCanvas(includeBakedTexts = true, showRetouchMaskOverlay = false, usePreviewProxy = false) { const sourceImg = (usePreviewProxy && state.previewProxyImage) ? state.previewProxyImage : state.image; const origW = sourceImg.width, origH = sourceImg.height; const fullW = state.image.width, fullH = state.image.height; const subjectCanvas = document.createElement('canvas'); subjectCanvas.width = origW; subjectCanvas.height = origH; const sCtx = subjectCanvas.getContext('2d', { willReadFrequently: true }); const layerVis = Object.fromEntries(state.layers.map(l => [l.id, l.visible])); if (layerVis.photo !== false) { sCtx.filter = [`brightness(${state.exposure}%)`, `contrast(${state.contrast}%)`, `saturate(${state.saturation}%)`].join(' '); const zoomFactor = 1 + state.lensDistort / 100; const dw = origW * zoomFactor, dh = origH * zoomFactor; sCtx.drawImage(sourceImg, (origW - dw) / 2, (origH - dh) / 2, dw, dh); sCtx.filter = 'none'; } const imgData = sCtx.getImageData(0, 0, origW, origH); applyColorGradeAndLuts(imgData); sCtx.putImageData(imgData, 0, 0); if (layerVis.fx !== false && !usePreviewProxy) { applyLocalRetouchToContext(sCtx, origW, origH, showRetouchMaskOverlay); applyLocalMaskToContext(sCtx, origW, origH, showRetouchMaskOverlay); } if (state.bgAlphaMask && state.bgAlphaMask.length === fullW * fullH) { const subData = sCtx.getImageData(0, 0, origW, origH); const sd = subData.data; const sxRatio = fullW / Math.max(1, origW); const syRatio = fullH / Math.max(1, origH); for (let y = 0; y < origH; y++) { const fy = Math.min(fullH - 1, Math.floor(y * syRatio)); for (let x = 0; x < origW; x++) { const fx = Math.min(fullW - 1, Math.floor(x * sxRatio)); const maskVal = state.bgAlphaMask[fy * fullW + fx]; sd[(y * origW + x) * 4 + 3] = Math.round(sd[(y * origW + x) * 4 + 3] * maskVal); } } sCtx.putImageData(subData, 0, 0); const bgComp = document.createElement('canvas'); bgComp.width = origW; bgComp.height = origH; const bgCtx = bgComp.getContext('2d'); if (state.bgMode === 'blur') { bgCtx.filter = `blur(${Math.max(12, Math.round(Math.min(origW, origH) * 0.025))}px)`; bgCtx.drawImage(sourceImg, 0, 0, origW, origH); bgCtx.filter = 'none'; } else if (state.bgMode !== 'transparent') { bgCtx.fillStyle = state.bgMode; bgCtx.fillRect(0, 0, origW, origH); } bgCtx.drawImage(subjectCanvas, 0, 0); sCtx.clearRect(0, 0, origW, origH); sCtx.drawImage(bgComp, 0, 0); } function renderCanvas(usePreviewProxy = false) { if (!state.image) return; if (state.isComparing && state.originalImage) { photoCanvas.width = state.originalImage.width; photoCanvas.height = state.originalImage.height; ctx.clearRect(0, 0, photoCanvas.width, photoCanvas.height); ctx.drawImage(state.originalImage, 0, 0); dimensionsBadge.textContent = `${photoCanvas.width} × ${photoCanvas.height} px (Original)`; renderTextOverlays(); return; } const showOverlay = !usePreviewProxy && (state.activeTab === 'retouch' || state.activeTab === 'masking'); const edited = buildEditedCanvas(false, showOverlay, usePreviewProxy); if (state.sideBySideEnabled && state.originalImage) { const h = edited.height; const origW = Math.max(1, Math.round((state.originalImage.width / Math.max(1, state.originalImage.height)) * h)); photoCanvas.width = origW + edited.width + 12; photoCanvas.height = h; ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, photoCanvas.width, photoCanvas.height); ctx.drawImage(state.originalImage, 0, 0, origW, h); ctx.drawImage(edited, origW + 12, 0, edited.width, h); dimensionsBadge.textContent = `${state.image.width} × ${state.image.height} px (Side-by-Side)`; renderTextOverlays(); return; } photoCanvas.width = edited.width; photoCanvas.height = edited.height; ctx.clearRect(0, 0, photoCanvas.width, photoCanvas.height); if (state.splitEnabled && state.originalImage) { const splitX = Math.round(photoCanvas.width * state.splitRatio); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, splitX, photoCanvas.height); ctx.clip(); ctx.drawImage(state.originalImage, 0, 0, photoCanvas.width, photoCanvas.height); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, photoCanvas.width - splitX, photoCanvas.height); ctx.clip(); ctx.drawImage(edited, 0, 0); ctx.restore(); } else { ctx.drawImage(edited, 0, 0); } dimensionsBadge.textContent = `${state.image.width} × ${state.image.height} px${usePreviewProxy ? ' • Live' : ''}`; renderTextOverlays(); if (state.cropActive) positionCropBoxFromNormalized(); if (state.splitEnabled) positionSplitOverlay(); } function updateCurveFromPointer(clientY) { const rect = curveCanvas.getBoundingClientRect(); const relY = (clientY - rect.top) / Math.max(1, rect.height); state.curveMidpoint = Math.max(0.15, Math.min(0.85, 1 - relY)); drawToneCurve(); scheduleLiveRender(true); } curveCanvas.addEventListener('pointerdown', (e) => { isDraggingCurve = true; curveCanvas.setPointerCapture(e.pointerId); updateCurveFromPointer(e.clientY); }); curveCanvas.addEventListener('pointermove', (e) => { if (isDraggingCurve) updateCurveFromPointer(e.clientY); }); curveCanvas.addEventListener('pointerup', () => { if (isDraggingCurve) { isDraggingCurve = false; flushFullResRender(); captureSnapshot(); } }); drawToneCurve(); ['splitShadowHue', 'splitShadowAmt', 'splitHighlightHue', 'splitHighlightAmt'].forEach(prop => { const s = document.getElementById(`${prop}Slider`); s.addEventListener('input', () => { state[prop] = Number(s.value); scheduleLiveRender(true); }); s.addEventListener('change', () => { flushFullResRender(); captureSnapshot(); }); }); upgradeAllProSliders(); syncAllUIFromState();
+<!DOCTYPE html>
+<html lang="rw" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Samuel Photo Studio – Pro Photo Editor</title>
+
+  <!-- Custom SAMUEL Aperture Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M32 9 L42 26 M53 22 L35 28 M50 45 L33 36 M32 55 L22 38 M11 42 L29 36 M14 19 L31 28' stroke='%2360a5fa' stroke-width='2.2' stroke-linecap='round' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23090d16' stroke='%23e2e8f0' stroke-width='2.2'/%3E%3Ctext x='32' y='36' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='11' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#090d16" />
+
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Custom Easy-Touch Range Slider */
+    input[type="range"].pro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      cursor: grab;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb:hover,
+    input[type="range"].pro-slider:active::-webkit-slider-thumb {
+      transform: scale(1.18);
+      background: #60a5fa;
+      cursor: grabbing;
+    }
+    input[type="range"].pro-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      cursor: grab;
+    }
+
+    .checkerboard {
+      background-color: #111827;
+      background-image:
+        linear-gradient(45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2937 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- Auto-Clear Stale Service Workers / Caches so updates appear immediately -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (let r of regs) r.unregister();
+      }).catch(() => {});
+    }
+    if ('caches' in window) {
+      caches.keys().then(keys => {
+        for (let k of keys) caches.delete(k);
+      }).catch(() => {});
+    }
+  </script>
+
+  <!-- TOP HEADER BAR -->
+  <header class="h-14 bg-slate-950/95 border-b border-slate-800 px-3 md:px-5 flex items-center justify-between shrink-0 z-30">
+    <!-- Brand Logo -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 p-0.5 shadow-lg shadow-blue-600/20 flex items-center justify-center">
+        <svg viewBox="0 0 64 64" class="w-full h-full">
+          <rect width="64" height="64" rx="14" fill="#090d16"/>
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#3b82f6" stroke-width="4"/>
+          <path d="M32 10 L42 26 M52 22 L35 28 M49 44 L33 36 M32 54 L22 38 M12 42 L29 36 M15 20 L31 28" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="9" fill="#090d16" stroke="#f8fafc" stroke-width="2"/>
+          <text x="32" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#ffffff">S</text>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-extrabold tracking-wider text-sm md:text-base bg-gradient-to-r from-white via-blue-200 to-violet-300 bg-clip-text text-transparent">SAMUEL</span>
+          <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">PRO STUDIO</span>
+        </div>
+        <p class="text-[10px] text-slate-400 hidden sm:block">Camera Raw • Masking • HSL • LUTs • Retouch</p>
+      </div>
+    </div>
+
+    <!-- Center Quick Actions -->
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <label for="fileInput" class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition">
+        <i data-lucide="image-plus" class="w-4 h-4 text-blue-400"></i>
+        <span>Fungura Ifoto</span>
+      </label>
+      <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+      <button id="btnUndo" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40" disabled>
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btnRedo" title="Redo (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40" disabled>
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
+      </button>
+
+      <div class="h-5 w-px bg-slate-800 mx-0.5 hidden md:block"></div>
+
+      <!-- Compare Modes -->
+      <button id="btnCompareHold" title="Komeza ukande urebe uko yasaga mbere (\)" class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300">
+        <i data-lucide="eye" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>Before/After</span>
+      </button>
+      <button id="btnSideBySide" title="Reba impande zombi zegeranye" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300">
+        <i data-lucide="columns-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span>Split View</span>
+      </button>
+
+      <button id="btnResetAll" class="px-2.5 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/50 text-xs text-rose-300 font-medium">
+        Reset Yose
+      </button>
+    </div>
+
+    <!-- Right Download CTA -->
+    <div class="flex items-center gap-2">
+      <button id="btnQuickDownload" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-lg shadow-blue-600/25 flex items-center gap-1.5 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Download</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+
+    <!-- LEFT TOOL RAIL -->
+    <nav id="toolRail" class="bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 flex md:flex-col items-center justify-around md:justify-start gap-1 p-1.5 md:w-20 shrink-0 overflow-x-auto z-20">
+      <button data-tab="raw" class="tool-btn active flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        <span>Raw & Light</span>
+      </button>
+      <button data-tab="hsl" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="palette" class="w-4 h-4"></i>
+        <span>HSL & Tone</span>
+      </button>
+      <button data-tab="luts" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="film" class="w-4 h-4"></i>
+        <span>LUTs & Presets</span>
+      </button>
+      <button data-tab="mask" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="circle-dot" class="w-4 h-4"></i>
+        <span>Masking</span>
+      </button>
+      <button data-tab="retouch" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Retouch & FX</span>
+      </button>
+      <button data-tab="bg" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="scissors" class="w-4 h-4"></i>
+        <span>Background</span>
+      </button>
+      <button data-tab="crop" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="crop" class="w-4 h-4"></i>
+        <span>Crop & Text</span>
+      </button>
+      <button data-tab="export" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
+        <i data-lucide="share" class="w-4 h-4"></i>
+        <span>Pro Export</span>
+      </button>
+    </nav>
+
+    <!-- CENTER CANVAS VIEWPORT -->
+    <main id="canvasArea" class="flex-1 relative checkerboard flex items-center justify-center overflow-hidden p-3 md:p-6">
+
+      <!-- Welcome Empty State -->
+      <div id="welcomeCard" class="max-w-md w-full bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-2xl p-6 text-center shadow-2xl z-10">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 p-0.5 shadow-xl shadow-blue-600/30">
+          <svg viewBox="0 0 64 64" class="w-full h-full">
+            <rect width="64" height="64" rx="14" fill="#090d16"/>
+            <circle cx="32" cy="32" r="22" fill="none" stroke="#3b82f6" stroke-width="4"/>
+            <path d="M32 10 L42 26 M52 22 L35 28 M49 44 L33 36 M32 54 L22 38 M12 42 L29 36 M15 20 L31 28" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="9" fill="#090d16" stroke="#f8fafc" stroke-width="2"/>
+            <text x="32" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#ffffff">S</text>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-white tracking-tight">SAMUEL PHOTO STUDIO</h1>
+        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Urubuga rw'abanyamwuga rwo gutunganya amafoto: Camera Raw, Masking, HSL Color Mixer, Free LUTs & Presets, Retouch, FX Brushes na Background Remover.
+        </p>
+        <div class="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center">
+          <label for="fileInput" class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Hitamo Ifoto Kuri Mudasobwa</span>
+          </label>
+          <button id="btnLoadSample" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="wand-2" class="w-4 h-4 text-violet-400"></i>
+            <span>Gerageza Ifoto y'Urugero</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper -->
+      <div id="canvasWrapper" class="hidden relative flex items-center justify-center max-w-full max-h-full">
+        <canvas id="mainCanvas" class="max-w-full max-h-[75vh] md:max-h-[82vh] rounded-lg shadow-2xl border border-slate-800/80 block"></canvas>
+        <!-- Brush Cursor Ring -->
+        <div id="brushCursor" class="hidden pointer-events-none fixed rounded-full border-2 border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 z-50"></div>
+      </div>
+
+      <!-- Bottom Status Pill -->
+      <div id="statusBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/90 border border-slate-800 px-3.5 py-1.5 rounded-full text-[11px] text-slate-300 flex items-center gap-3 shadow-lg z-20">
+        <span id="imgDimensions">0 × 0 px</span>
+        <span class="text-slate-600">•</span>
+        <span id="renderModeBadge" class="text-emerald-400 font-semibold">Full HD Ready</span>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR PANEL -->
+    <aside class="w-full md:w-80 lg:w-96 bg-slate-950 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col h-[42vh] md:h-auto shrink-0 z-20">
+      <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+        <h2 id="panelTitle" class="text-xs font-extrabold uppercase tracking-wider text-blue-300">Camera Raw & Light</h2>
+        <span class="text-[10px] text-slate-400">Kanda <b class="text-slate-200">- / +</b> cyangwa <b class="text-slate-200">↺</b></span>
+      </div>
+
+      <div id="panelContent" class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- TAB 1: CAMERA RAW & LIGHT -->
+        <div id="tab-raw" class="tab-pane space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">White Balance & Color</p>
+            <div id="sliders-wb" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Tone & Exposure</p>
+            <div id="sliders-tone" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Presence, Detail & Vignette</p>
+            <div id="sliders-detail" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: HSL & SPLIT TONING -->
+        <div id="tab-hsl" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">HSL Color Mixer</p>
+              <button id="btnResetHSL" class="text-[11px] text-blue-400 hover:underline">Reset HSL</button>
+            </div>
+            <!-- Color Swatches -->
+            <div id="hslColorSwatches" class="grid grid-cols-6 gap-1.5"></div>
+            <div id="sliders-hsl" class="space-y-3 pt-1"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Color Grading / Split Toning</p>
+            <div id="sliders-split" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: FREE LUTS & PRESETS -->
+        <div id="tab-luts" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Free Pro LUTs (12 Styles)</p>
+              <label for="cubeInput" class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-blue-300 px-2 py-1 rounded border border-slate-700">
+                + .CUBE File
+              </label>
+              <input id="cubeInput" type="file" accept=".cube" class="hidden" />
+            </div>
+            <div id="sliders-lut-intensity" class="space-y-2"></div>
+            <div id="lutGrid" class="grid grid-cols-2 gap-2 pt-1"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Free Studio Presets</p>
+              <button id="btnSaveCustomPreset" class="text-[11px] bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2 py-1 rounded hover:bg-blue-600/30">
+                + Bika Preset
+              </button>
+            </div>
+            <div id="presetGrid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: LOCAL MASKING -->
+        <div id="tab-mask" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Hitamo Ubwoko bwa Mask</p>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-masktype="none" class="mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-blue-600 text-white">Nta Mask</button>
+              <button data-masktype="radial" class="mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300">Radial</button>
+              <button data-masktype="linear" class="mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300">Linear</button>
+              <button data-masktype="brush" class="mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300">Brush</button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="chkMaskOverlay" type="checkbox" class="rounded accent-rose-500" />
+                <span>Erekana Mask Overlay (Ibara ritukura)</span>
+              </label>
+              <button id="btnInvertMask" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-slate-200 border border-slate-700">Invert</button>
+            </div>
+
+            <div id="sliders-mask-shape" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Impinduka ziba kuri Mask Gusa</p>
+            <div id="sliders-mask-adjust" class="space-y-3"></div>
+            <div class="flex gap-2 pt-2">
+              <button id="btnClearMask" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold">Siba Mask</button>
+              <button id="btnBakeMask" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-bold">Emeza (Apply Mask)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: RETOUCH & FX BRUSHES -->
+        <div id="tab-retouch" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Precision Retouch & FX Brush</p>
+            <p class="text-[11px] text-slate-400">Hitamo uburoso maze usige ahantu wifuza ku ifoto:</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-brush="none" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-blue-600 text-white text-left">✋ Move / View</button>
+              <button data-brush="smooth" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">✨ Skin Smooth</button>
+              <button data-brush="whiten" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">👁️ Eyes & Teeth</button>
+              <button data-brush="heal" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">🩹 Spot Heal</button>
+              <button data-brush="bokeh" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">🌟 FX Bokeh Glow</button>
+              <button data-brush="sparks" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">🔥 FX Gold Sparks</button>
+              <button data-brush="smoke" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">💨 FX Studio Smoke</button>
+              <button data-brush="rain" class="brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left">🌧️ FX Rain Drops</button>
+            </div>
+            <div id="sliders-brush" class="space-y-3 pt-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: BACKGROUND REMOVER -->
+        <div id="tab-bg" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Smart Background Remover</p>
+            <p class="text-[11px] text-slate-400">Kuraho ibara ry'inyuma (nk'urukuta cyangwa *backdrop*) cyangwa urisimbuze irindi bara:</p>
+            <div id="sliders-bg" class="space-y-3"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="btnRemoveBgAuto" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white">Kuraho Background</button>
+              <button id="btnRestoreBg" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Subizaho Yose</button>
+            </div>
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+              <p class="text-[11px] font-semibold text-slate-300">Simbuza Ibara ry'Inyuma (Backdrop):</p>
+              <div class="flex gap-2">
+                <button data-bgfill="transparent" class="bg-fill-btn flex-1 py-1.5 rounded border border-slate-700 text-[11px] bg-slate-800">Transparent</button>
+                <button data-bgfill="#ffffff" class="bg-fill-btn flex-1 py-1.5 rounded border border-slate-700 text-[11px] bg-white text-slate-900 font-bold">Umweru</button>
+                <button data-bgfill="#1d4ed8" class="bg-fill-btn flex-1 py-1.5 rounded border border-slate-700 text-[11px] bg-blue-700 text-white font-bold">Ubururu ID</button>
+                <button data-bgfill="#dc2626" class="bg-fill-btn flex-1 py-1.5 rounded border border-slate-700 text-[11px] bg-red-600 text-white font-bold">Umutuku</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 7: CROP, ROTATE & TEXT / WATERMARK -->
+        <div id="tab-crop" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Transform & Aspect Ratio Crop</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnRotate90" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate 90°
+              </button>
+              <button id="btnFlipH" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+                <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i> Flip Horizontal
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button data-ratio="free" class="ratio-btn py-1.5 rounded bg-blue-600 text-white text-[11px] font-semibold">Original</button>
+              <button data-ratio="1:1" class="ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">1:1 Square</button>
+              <button data-ratio="4:5" class="ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">4:5 IG Post</button>
+              <button data-ratio="16:9" class="ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">16:9 YouTube</button>
+              <button data-ratio="9:16" class="ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">9:16 Story</button>
+              <button data-ratio="35:45" class="ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">Passport ID</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Text & SAMUEL Studio Watermark</p>
+            <input id="txtOverlayInput" type="text" placeholder="Andika izina cyangwa amagambo..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 outline-none" />
+            <div class="flex items-center gap-2">
+              <input id="txtColorInput" type="color" value="#ffffff" class="w-9 h-9 rounded bg-transparent border border-slate-700 cursor-pointer" />
+              <button id="btnAddWatermark" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-blue-300 border border-slate-700">
+                + SAMUEL STUDIO Logo
+              </button>
+              <button id="btnClearText" class="py-2 px-3 rounded-lg bg-rose-950/60 text-rose-300 text-xs">Siba</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 8: PRO EXPORT & DOWNLOAD -->
+        <div id="tab-export" class="tab-pane hidden space-y-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Pro Download & Export Settings</p>
+
+            <div class="space-y-1">
+              <label class="text-[11px] text-slate-400">Izina ry'ifoto (File Name)</label>
+              <input id="exportFileName" type="text" value="samuel-photo-studio-edit" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-blue-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="space-y-1">
+                <label class="text-[11px] text-slate-400">Format</label>
+                <select id="exportFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white outline-none">
+                  <option value="image/jpeg">JPG (Standard Pro)</option>
+                  <option value="image/png">PNG (Lossless / Transparent)</option>
+                  <option value="image/webp">WebP (Web Optimized)</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] text-slate-400">Ingano (Resolution)</label>
+                <select id="exportScale" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white outline-none">
+                  <option value="1">100% Original Size</option>
+                  <option value="0.75">75% High Quality</option>
+                  <option value="0.5">50% Social Media</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="btnDownloadPro" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white text-xs font-extrabold shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>DOWNLOAD IFOTO NONAHA</span>
+            </button>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Passport ID Print Sheet</p>
+            <p class="text-[11px] text-slate-400">Kora urupapuro rwa 4×6 ruriho amafoto 8 ya Passport yiteguye guprintwa:</p>
+            <button id="btnExportPassportSheet" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Download 8-Up Passport Sheet</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // =========================================================
+    // 1. APPLICATION STATE & DEFAULT PARAMETERS
+    // =========================================================
+    const defaultAdj = {
+      temp: 0, tint: 0,
+      exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
+      clarity: 0, dehaze: 0, vibrance: 0, saturation: 0, sharpen: 0, vignette: 0,
+      splitHighlightHue: 40, splitHighlightSat: 0, splitShadowHue: 220, splitShadowSat: 0,
+      lutIndex: 0, lutIntensity: 85,
+      bgTolerance: 35, bgFeather: 10
+    };
+
+    const hslColors = [
+      { id: 'red', label: 'Red', hex: '#ef4444', center: 0 },
+      { id: 'orange', label: 'Orange', hex: '#f97316', center: 30 },
+      { id: 'yellow', label: 'Yellow', hex: '#eab308', center: 60 },
+      { id: 'green', label: 'Green', hex: '#22c55e', center: 120 },
+      { id: 'blue', label: 'Blue', hex: '#3b82f6', center: 220 },
+      { id: 'purple', label: 'Purple', hex: '#a855f7', center: 285 }
+    ];
+
+    const state = {
+      hasImage: false,
+      baseCanvas: document.createElement('canvas'),
+      proxyCanvas: document.createElement('canvas'),
+      maskCanvas: document.createElement('canvas'),
+      adj: { ...defaultAdj },
+      hsl: {
+        red: { h: 0, s: 0, l: 0 },
+        orange: { h: 0, s: 0, l: 0 },
+        yellow: { h: 0, s: 0, l: 0 },
+        green: { h: 0, s: 0, l: 0 },
+        blue: { h: 0, s: 0, l: 0 },
+        purple: { h: 0, s: 0, l: 0 }
+      },
+      activeHslColor: 'orange',
+      mask: {
+        type: 'none',
+        overlay: false,
+        invert: false,
+        x: 50, y: 50, radius: 40, feather: 25,
+        exposure: 0, contrast: 0, temp: 0, saturation: 0
+      },
+      brush: {
+        mode: 'none',
+        size: 36,
+        strength: 55
+      },
+      bgFill: 'transparent',
+      cropRatio: 'free',
+      overlayText: '',
+      overlayColor: '#ffffff',
+      compareHold: false,
+      splitView: false,
+      isDraggingSlider: false,
+      rafPending: false,
+      history: [],
+      historyIndex: -1,
+      customCubeLut: null
+    };
+
+    // Free Built-in LUTs (12 Styles)
+    const freeLUTs = [
+      { name: 'None (Original)', r: [1,0,0], g: [0,1,0], b: [0,0,1], bias: [0,0,0] },
+      { name: 'Cinema Teal & Orange', r: [1.14,-0.06,-0.04], g: [-0.02,1.03,0.02], b: [-0.08,0.08,1.12], bias: [6,0,-6] },
+      { name: 'Kodak Portra 400', r: [1.08,0.04,-0.02], g: [0.02,1.03,0.01], b: [0.0,0.03,0.96], bias: [8,4,-2] },
+      { name: 'Fuji Vivid Velvia', r: [1.15,-0.05,-0.05], g: [-0.04,1.12,-0.03], b: [-0.04,-0.02,1.15], bias: [-3,-3,-2] },
+      { name: 'Golden Sunset Film', r: [1.16,0.05,-0.05], g: [0.04,1.02,-0.04], b: [-0.08,-0.02,0.88], bias: [12,5,-10] },
+      { name: 'Moody Dark Emerald', r: [0.92,0.04,-0.02], g: [-0.02,1.04,0.03], b: [-0.03,0.06,0.96], bias: [-8,-4,-6] },
+      { name: 'Clean Bridal Pastel', r: [1.03,0.02,0.02], g: [0.02,1.03,0.02], b: [0.03,0.03,1.05], bias: [10,10,12] },
+      { name: 'Urban Cyberpunk', r: [1.12,-0.05,0.08], g: [-0.05,0.96,0.08], b: [0.06,0.04,1.18], bias: [4,-4,14] },
+      { name: 'Vintage 1978 Sepia', r: [1.05,0.18,0.08], g: [0.12,0.95,0.06], b: [0.05,0.10,0.75], bias: [14,8,-8] },
+      { name: 'Crisp Commercial Pro', r: [1.07,-0.02,-0.02], g: [-0.01,1.06,-0.01], b: [-0.02,-0.01,1.08], bias: [-2,-2,-1] },
+      { name: 'B&W Fine Art Contrast', r: [0.34,0.52,0.14], g: [0.34,0.52,0.14], b: [0.34,0.52,0.14], bias: [-4,-4,-4] },
+      { name: 'B&W Silver Classic', r: [0.30,0.59,0.11], g: [0.30,0.59,0.11], b: [0.30,0.59,0.11], bias: [6,6,6] }
+    ];
+
+    // Free Studio Presets
+    const freePresets = [
+      { name: 'Studio Portrait Glow', values: { exposure: 8, contrast: 10, highlights: -18, shadows: 22, temp: 8, vibrance: 14, clarity: -6, vignette: -15 } },
+      { name: 'Natural Skin Warmth', values: { exposure: 5, contrast: 6, highlights: -12, shadows: 15, temp: 12, tint: 4, vibrance: 10, lutIndex: 2 } },
+      { name: 'Cinematic Drama', values: { exposure: -4, contrast: 24, highlights: -25, shadows: 12, clarity: 22, dehaze: 15, vignette: -30, lutIndex: 1 } },
+      { name: 'Vibrant Outdoor', values: { exposure: 6, contrast: 14, vibrance: 28, saturation: 8, clarity: 14, dehaze: 10, lutIndex: 3 } },
+      { name: 'Golden Hour Magic', values: { temp: 24, tint: 6, exposure: 6, highlights: -15, shadows: 18, vibrance: 18, lutIndex: 4 } },
+      { name: 'Matte Editorial', values: { contrast: -10, blacks: 22, whites: -14, shadows: 16, saturation: -12, vignette: -18 } },
+      { name: 'Crisp Product / Ads', values: { exposure: 8, contrast: 18, clarity: 25, sharpen: 35, whites: 12, blacks: -10 } },
+      { name: 'Noir Monochrome', values: { contrast: 28, clarity: 25, vignette: -35, lutIndex: 10 } }
+    ];
+
+    // =========================================================
+    // 2. UNIVERSAL PRO SLIDER BUILDER (With -, +, Input, Reset)
+    // =========================================================
+    const sliderRegistry = {};
+
+    function createProSlider(container, config) {
+      const { key, targetObj, label, min, max, step = 1, defaultVal = 0, onChange } = config;
+      const row = document.createElement('div');
+      row.className = 'space-y-1';
+
+      row.innerHTML = `
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-medium text-slate-300 cursor-pointer hover:text-white" title="Kanda kabiri usubize kuri ${defaultVal}">${label}</span>
+          <div class="flex items-center gap-1">
+            <button type="button" class="btn-dec w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">−</button>
+            <input type="number" min="${min}" max="${max}" step="${step}" value="${targetObj[key]}" class="num-inp w-12 bg-slate-950 border border-slate-700 rounded text-center text-[11px] font-semibold text-blue-300 py-0.5 outline-none focus:border-blue-500" />
+            <button type="button" class="btn-inc w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">+</button>
+            <button type="button" title="Reset" class="btn-rst w-5 h-5 rounded hover:bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center">↺</button>
+          </div>
+        </div>
+        <input type="range" min="${min}" max="${max}" step="${step}" value="${targetObj[key]}" class="pro-slider" />
+      `;
+
+      const rangeEl = row.querySelector('input[type="range"]');
+      const numEl = row.querySelector('.num-inp');
+      const lblEl = row.querySelector('span');
+
+      function updateValue(val, isFinal = true) {
+        const clamped = Math.max(min, Math.min(max, Number(val)));
+        targetObj[key] = clamped;
+        rangeEl.value = clamped;
+        numEl.value = clamped;
+        if (onChange) {
+          onChange(clamped, isFinal);
+        } else {
+          state.isDraggingSlider = !isFinal;
+          scheduleRender();
+        }
+      }
+
+      rangeEl.addEventListener('input', () => updateValue(rangeEl.value, false));
+      rangeEl.addEventListener('change', () => updateValue(rangeEl.value, true));
+      numEl.addEventListener('change', () => updateValue(numEl.value, true));
+      row.querySelector('.btn-dec').addEventListener('click', () => updateValue((targetObj[key] - step), true));
+      row.querySelector('.btn-inc').addEventListener('click', () => updateValue((targetObj[key] + step), true));
+      row.querySelector('.btn-rst').addEventListener('click', () => updateValue(defaultVal, true));
+      lblEl.addEventListener('dblclick', () => updateValue(defaultVal, true));
+
+      container.appendChild(row);
+      sliderRegistry[key] = { rangeEl, numEl, targetObj, defaultVal };
+    }
+
+    function syncAllSlidersUI() {
+      Object.keys(sliderRegistry).forEach(k => {
+        const item = sliderRegistry[k];
+        item.rangeEl.value = item.targetObj[k];
+        item.numEl.value = item.targetObj[k];
+      });
+    }
+
+    // Build all sliders
+    function initSliders() {
+      const wbBox = document.getElementById('sliders-wb');
+      createProSlider(wbBox, { key: 'temp', targetObj: state.adj, label: 'Temperature (Warmth)', min: -100, max: 100 });
+      createProSlider(wbBox, { key: 'tint', targetObj: state.adj, label: 'Tint (Green / Magenta)', min: -100, max: 100 });
+
+      const toneBox = document.getElementById('sliders-tone');
+      createProSlider(toneBox, { key: 'exposure', targetObj: state.adj, label: 'Exposure', min: -100, max: 100 });
+      createProSlider(toneBox, { key: 'contrast', targetObj: state.adj, label: 'Contrast', min: -100, max: 100 });
+      createProSlider(toneBox, { key: 'highlights', targetObj: state.adj, label: 'Highlights', min: -100, max: 100 });
+      createProSlider(toneBox, { key: 'shadows', targetObj: state.adj, label: 'Shadows', min: -100, max: 100 });
+      createProSlider(toneBox, { key: 'whites', targetObj: state.adj, label: 'Whites', min: -100, max: 100 });
+      createProSlider(toneBox, { key: 'blacks', targetObj: state.adj, label: 'Blacks', min: -100, max: 100 });
+
+      const detailBox = document.getElementById('sliders-detail');
+      createProSlider(detailBox, { key: 'clarity', targetObj: state.adj, label: 'Clarity (Midtone Punch)', min: -100, max: 100 });
+      createProSlider(detailBox, { key: 'dehaze', targetObj: state.adj, label: 'Dehaze', min: -100, max: 100 });
+      createProSlider(detailBox, { key: 'vibrance', targetObj: state.adj, label: 'Vibrance', min: -100, max: 100 });
+      createProSlider(detailBox, { key: 'saturation', targetObj: state.adj, label: 'Saturation', min: -100, max: 100 });
+      createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Sharpening', min: 0, max: 100 });
+      createProSlider(detailBox, { key: 'vignette', targetObj: state.adj, label: 'Vignette', min: -100, max: 100 });
+
+      // Split Toning
+      const splitBox = document.getElementById('sliders-split');
+      createProSlider(splitBox, { key: 'splitHighlightHue', targetObj: state.adj, label: 'Highlights Hue', min: 0, max: 360, defaultVal: 40 });
+      createProSlider(splitBox, { key: 'splitHighlightSat', targetObj: state.adj, label: 'Highlights Tint Amount', min: 0, max: 100 });
+      createProSlider(splitBox, { key: 'splitShadowHue', targetObj: state.adj, label: 'Shadows Hue', min: 0, max: 360, defaultVal: 220 });
+      createProSlider(splitBox, { key: 'splitShadowSat', targetObj: state.adj, label: 'Shadows Tint Amount', min: 0, max: 100 });
+
+      // LUT Intensity
+      createProSlider(document.getElementById('sliders-lut-intensity'), {
+        key: 'lutIntensity', targetObj: state.adj, label: 'LUT Strength (%)', min: 0, max: 100, defaultVal: 85
+      });
+
+      // Mask Shape & Adjustments
+      const maskShapeBox = document.getElementById('sliders-mask-shape');
+      createProSlider(maskShapeBox, { key: 'x', targetObj: state.mask, label: 'Mask Center X (%)', min: 0, max: 100, defaultVal: 50 });
+      createProSlider(maskShapeBox, { key: 'y', targetObj: state.mask, label: 'Mask Center Y (%)', min: 0, max: 100, defaultVal: 50 });
+      createProSlider(maskShapeBox, { key: 'radius', targetObj: state.mask, label: 'Mask Radius / Spread', min: 5, max: 100, defaultVal: 40 });
+      createProSlider(maskShapeBox, { key: 'feather', targetObj: state.mask, label: 'Mask Feather (Softness)', min: 0, max: 100, defaultVal: 25 });
+
+      const maskAdjBox = document.getElementById('sliders-mask-adjust');
+      createProSlider(maskAdjBox, { key: 'exposure', targetObj: state.mask, label: 'Local Exposure', min: -100, max: 100 });
+      createProSlider(maskAdjBox, { key: 'contrast', targetObj: state.mask, label: 'Local Contrast', min: -100, max: 100 });
+      createProSlider(maskAdjBox, { key: 'temp', targetObj: state.mask, label: 'Local Temperature', min: -100, max: 100 });
+      createProSlider(maskAdjBox, { key: 'saturation', targetObj: state.mask, label: 'Local Saturation', min: -100, max: 100 });
+
+      // Brush Sliders
+      const brushBox = document.getElementById('sliders-brush');
+      createProSlider(brushBox, { key: 'size', targetObj: state.brush, label: 'Brush Size (px)', min: 6, max: 150, defaultVal: 36, onChange: () => {} });
+      createProSlider(brushBox, { key: 'strength', targetObj: state.brush, label: 'Brush Strength (%)', min: 5, max: 100, defaultVal: 55, onChange: () => {} });
+
+      // BG Remover Sliders
+      const bgBox = document.getElementById('sliders-bg');
+      createProSlider(bgBox, { key: 'bgTolerance', targetObj: state.adj, label: 'Color Tolerance', min: 5, max: 120, defaultVal: 35, onChange: () => {} });
+      createProSlider(bgBox, { key: 'bgFeather', targetObj: state.adj, label: 'Edge Smoothness', min: 0, max: 40, defaultVal: 10, onChange: () => {} });
+
+      buildHslPanel();
+      buildLutsAndPresetsUI();
+    }
+
+    function buildHslPanel() {
+      const swatchContainer = document.getElementById('hslColorSwatches');
+      swatchContainer.innerHTML = '';
+      hslColors.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = `py-1.5 rounded-lg text-[10px] font-bold border transition flex flex-col items-center gap-1 ${state.activeHslColor === c.id ? 'border-white bg-slate-800 text-white' : 'border-slate-800 bg-slate-950 text-slate-400'}`;
+        btn.innerHTML = `<span class="w-3.5 h-3.5 rounded-full" style="background:${c.hex}"></span><span>${c.label}</span>`;
+        btn.onclick = () => {
+          state.activeHslColor = c.id;
+          buildHslPanel();
+        };
+        swatchContainer.appendChild(btn);
+      });
+
+      const hslSlidersBox = document.getElementById('sliders-hsl');
+      hslSlidersBox.innerHTML = '';
+      const activeObj = state.hsl[state.activeHslColor];
+      createProSlider(hslSlidersBox, { key: 'h', targetObj: activeObj, label: `${state.activeHslColor.toUpperCase()} Hue`, min: -60, max: 60 });
+      createProSlider(hslSlidersBox, { key: 's', targetObj: activeObj, label: `${state.activeHslColor.toUpperCase()} Saturation`, min: -100, max: 100 });
+      createProSlider(hslSlidersBox, { key: 'l', targetObj: activeObj, label: `${state.activeHslColor.toUpperCase()} Luminance`, min: -100, max: 100 });
+    }
+
+    function buildLutsAndPresetsUI() {
+      const lutGrid = document.getElementById('lutGrid');
+      lutGrid.innerHTML = '';
+      freeLUTs.forEach((lut, idx) => {
+        const btn = document.createElement('button');
+        const isActive = state.adj.lutIndex === idx;
+        btn.className = `p-2 rounded-lg text-left text-[11px] font-semibold border transition ${isActive ? 'bg-blue-600/25 border-blue-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'}`;
+        btn.textContent = lut.name;
+        btn.onclick = () => {
+          state.adj.lutIndex = idx;
+          buildLutsAndPresetsUI();
+          scheduleRender();
+        };
+        lutGrid.appendChild(btn);
+      });
+
+      const presetGrid = document.getElementById('presetGrid');
+      presetGrid.innerHTML = '';
+      freePresets.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'p-2 rounded-lg text-left text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-violet-500/50 text-slate-200 transition';
+        btn.textContent = p.name;
+        btn.onclick = () => {
+          Object.assign(state.adj, defaultAdj, p.values);
+          syncAllSlidersUI();
+          buildLutsAndPresetsUI();
+          scheduleRender();
+        };
+        presetGrid.appendChild(btn);
+      });
+    }
+
+    // =========================================================
+    // 3. IMAGE LOADING, SAMPLE GENERATOR & HISTORY
+    // =========================================================
+    function loadImageToStudio(imgSource) {
+      const w = imgSource.naturalWidth || imgSource.width;
+      const h = imgSource.naturalHeight || imgSource.height;
+
+      state.baseCanvas.width = w;
+      state.baseCanvas.height = h;
+      const bCtx = state.baseCanvas.getContext('2d');
+      bCtx.clearRect(0, 0, w, h);
+      bCtx.drawImage(imgSource, 0, 0, w, h);
+
+      // Build Fast 960px Preview Proxy for 60fps Sliders
+      const maxProxy = 960;
+      const scale = Math.min(1, maxProxy / Math.max(w, h));
+      state.proxyCanvas.width = Math.max(1, Math.round(w * scale));
+      state.proxyCanvas.height = Math.max(1, Math.round(h * scale));
+      state.proxyCanvas.getContext('2d').drawImage(state.baseCanvas, 0, 0, state.proxyCanvas.width, state.proxyCanvas.height);
+
+      // Painted Mask Canvas
+      state.maskCanvas.width = state.proxyCanvas.width;
+      state.maskCanvas.height = state.proxyCanvas.height;
+      state.maskCanvas.getContext('2d').clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
+
+      state.hasImage = true;
+      document.getElementById('welcomeCard').classList.add('hidden');
+      document.getElementById('canvasWrapper').classList.remove('hidden');
+      document.getElementById('statusBar').classList.remove('hidden');
+      document.getElementById('imgDimensions').textContent = `${w} × ${h} px`;
+
+      pushHistory();
+      renderImage(true);
+    }
+
+    function updateProxyFromBase() {
+      const w = state.baseCanvas.width;
+      const h = state.baseCanvas.height;
+      const maxProxy = 960;
+      const scale = Math.min(1, maxProxy / Math.max(w, h));
+      state.proxyCanvas.width = Math.max(1, Math.round(w * scale));
+      state.proxyCanvas.height = Math.max(1, Math.round(h * scale));
+      state.proxyCanvas.getContext('2d').drawImage(state.baseCanvas, 0, 0, state.proxyCanvas.width, state.proxyCanvas.height);
+    }
+
+    function pushHistory() {
+      const snap = document.createElement('canvas');
+      snap.width = state.baseCanvas.width;
+      snap.height = state.baseCanvas.height;
+      snap.getContext('2d').drawImage(state.baseCanvas, 0, 0);
+      state.history = state.history.slice(0, state.historyIndex + 1);
+      state.history.push(snap);
+      if (state.history.length > 15) state.history.shift();
+      state.historyIndex = state.history.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('btnUndo').disabled = state.historyIndex <= 0;
+      document.getElementById('btnRedo').disabled = state.historyIndex >= state.history.length - 1;
+    }
+
+    document.getElementById('btnUndo').onclick = () => {
+      if (state.historyIndex > 0) {
+        state.historyIndex--;
+        const snap = state.history[state.historyIndex];
+        state.baseCanvas.width = snap.width;
+        state.baseCanvas.height = snap.height;
+        state.baseCanvas.getContext('2d').drawImage(snap, 0, 0);
+        updateProxyFromBase();
+        updateUndoRedoButtons();
+        renderImage(true);
+      }
+    };
+
+    document.getElementById('btnRedo').onclick = () => {
+      if (state.historyIndex < state.history.length - 1) {
+        state.historyIndex++;
+        const snap = state.history[state.historyIndex];
+        state.baseCanvas.width = snap.width;
+        state.baseCanvas.height = snap.height;
+        state.baseCanvas.getContext('2d').drawImage(snap, 0, 0);
+        updateProxyFromBase();
+        updateUndoRedoButtons();
+        renderImage(true);
+      }
+    };
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => loadImageToStudio(img);
+      img.src = URL.createObjectURL(file);
+    });
+
+    // Generate rich studio portrait sample if user clicks Sample
+    document.getElementById('btnLoadSample').onclick = () => {
+      const c = document.createElement('canvas');
+      c.width = 1000; c.height = 700;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 1000, 700);
+      grad.addColorStop(0, '#1e3a8a');
+      grad.addColorStop(0.5, '#0f766e');
+      grad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1000, 700);
+
+      // Sun & Bokeh circles
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.arc((i * 173) % 1000, (i * 97) % 700, 25 + (i % 5) * 14, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 220, 150, ${0.08 + (i % 4) * 0.04})`;
+        ctx.fill();
+      }
+      // Portrait Silhouette & Warm Skin Tone Card
+      ctx.fillStyle = '#e09f7d';
+      ctx.beginPath();
+      ctx.arc(500, 280, 105, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(500, 560, 210, 170, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SAMUEL PHOTO STUDIO – SAMPLE CANVAS', 500, 645);
+      loadImageToStudio(c);
+    };
+
+    // =========================================================
+    // 4. HIGH-SPEED PIXEL PROCESSING PIPELINE
+    // =========================================================
+    function scheduleRender() {
+      if (!state.hasImage || state.rafPending) return;
+      state.rafPending = true;
+      requestAnimationFrame(() => {
+        state.rafPending = false;
+        renderImage(!state.isDraggingSlider);
+      });
+    }
+
+    function clamp255(v) {
+      return v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h *= 60;
+      }
+      return [h, s, l];
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (h < 60) { r1 = c; g1 = x; }
+      else if (h < 120) { r1 = x; g1 = c; }
+      else if (h < 180) { g1 = c; b1 = x; }
+      else if (h < 240) { g1 = x; b1 = c; }
+      else if (h < 300) { r1 = x; b1 = c; }
+      else { r1 = c; b1 = x; }
+      return [(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255];
+    }
+
+    function renderImage(fullQuality = true) {
+      if (!state.hasImage) return;
+      const mainCanvas = document.getElementById('mainCanvas');
+      const badge = document.getElementById('renderModeBadge');
+
+      const srcCanvas = fullQuality ? state.baseCanvas : state.proxyCanvas;
+      badge.textContent = fullQuality ? 'Full HD Ready' : 'Live Preview...';
+      badge.className = fullQuality ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold';
+
+      // Determine Crop Dimensions
+      let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
+      if (state.cropRatio !== 'free') {
+        const [rw, rh] = state.cropRatio.split(':').map(Number);
+        const targetRatio = rw / rh;
+        const currentRatio = sw / sh;
+        if (currentRatio > targetRatio) {
+          const newW = Math.round(sh * targetRatio);
+          sx = Math.round((sw - newW) / 2);
+          sw = newW;
+        } else {
+          const newH = Math.round(sw / targetRatio);
+          sy = Math.round((sh - newH) / 2);
+          sh = newH;
+        }
+      }
+
+      mainCanvas.width = sw;
+      mainCanvas.height = sh;
+      const ctx = mainCanvas.getContext('2d');
+
+      // Background Fill if transparent
+      if (state.bgFill !== 'transparent') {
+        ctx.fillStyle = state.bgFill;
+        ctx.fillRect(0, 0, sw, sh);
+      }
+
+      if (state.compareHold) {
+        ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        return;
+      }
+
+      // Draw source to temporary buffer for pixel manipulation
+      const work = document.createElement('canvas');
+      work.width = sw; work.height = sh;
+      const wCtx = work.getContext('2d');
+      wCtx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+      const imgData = wCtx.getImageData(0, 0, sw, sh);
+      const data = imgData.data;
+
+      // Optional painted brush mask buffer
+      let brushMaskData = null;
+      if (state.mask.type === 'brush') {
+        const mTmp = document.createElement('canvas');
+        mTmp.width = sw; mTmp.height = sh;
+        mTmp.getContext('2d').drawImage(state.maskCanvas, 0, 0, sw, sh);
+        brushMaskData = mTmp.getContext('2d').getImageData(0, 0, sw, sh).data;
+      }
+
+      const a = state.adj;
+      const expFactor = Math.pow(2, a.exposure / 55);
+      const contrastFactor = (259 * (a.contrast * 1.2 + 255)) / (255 * (259 - a.contrast * 1.2));
+      const lut = freeLUTs[a.lutIndex] || freeLUTs[0];
+      const lutMix = a.lutIndex > 0 ? a.lutIntensity / 100 : 0;
+
+      const hasHslChange = Object.values(state.hsl).some(v => v.h !== 0 || v.s !== 0 || v.l !== 0);
+      const splitHiRgb = hslToRgb(a.splitHighlightHue, 1, 0.5);
+      const splitShRgb = hslToRgb(a.splitShadowHue, 1, 0.5);
+
+      const cx = sw * 0.5, cy = sh * 0.5;
+      const maxDist = Math.sqrt(cx * cx + cy * cy);
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4;
+          if (data[i + 3] === 0) continue;
+
+          let r = data[i];
+          let g = data[i + 1];
+          let b = data[i + 2];
+
+          // 1. White Balance (Temp & Tint)
+          r += a.temp * 0.65 + a.tint * 0.25;
+          g -= a.tint * 0.45;
+          b -= a.temp * 0.65 - a.tint * 0.25;
+
+          // 2. Exposure & Dehaze
+          r *= expFactor;
+          g *= expFactor;
+          b *= expFactor;
+
+          if (a.dehaze !== 0) {
+            const dh = a.dehaze * 0.35;
+            r = (r - dh) * (1 + a.dehaze / 220);
+            g = (g - dh) * (1 + a.dehaze / 220);
+            b = (b - dh) * (1 + a.dehaze / 220);
+          }
+
+          // 3. Contrast & Clarity
+          const totalContrast = a.contrast + a.clarity * 0.45;
+          if (totalContrast !== 0) {
+            const cf = (259 * (totalContrast * 1.1 + 255)) / (255 * (259 - totalContrast * 1.1));
+            r = cf * (r - 128) + 128;
+            g = cf * (g - 128) + 128;
+            b = cf * (b - 128) + 128;
+          }
+
+          // 4. Highlights, Shadows, Whites, Blacks
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          if (a.highlights !== 0 && lum > 0.5) {
+            const wHi = (lum - 0.5) * 2;
+            const delta = a.highlights * 0.65 * wHi;
+            r += delta; g += delta; b += delta;
+          }
+          if (a.shadows !== 0 && lum < 0.5) {
+            const wSh = (0.5 - lum) * 2;
+            const delta = a.shadows * 0.75 * wSh;
+            r += delta; g += delta; b += delta;
+          }
+          if (a.whites !== 0 && lum > 0.75) {
+            const dW = a.whites * 0.6 * ((lum - 0.75) * 4);
+            r += dW; g += dW; b += dW;
+          }
+          if (a.blacks !== 0 && lum < 0.25) {
+            const dB = a.blacks * 0.6 * ((0.25 - lum) * 4);
+            r += dB; g += dB; b += dB;
+          }
+
+          // 5. Vibrance & Saturation
+          if (a.vibrance !== 0 || a.saturation !== 0) {
+            const avg = (r + g + b) / 3;
+            const maxC = Math.max(r, g, b);
+            const satAmount = (maxC - avg) / 255;
+            const vibBoost = (a.vibrance / 100) * (1 - satAmount);
+            const satMult = 1 + (a.saturation / 100) + vibBoost;
+            r = avg + (r - avg) * satMult;
+            g = avg + (g - avg) * satMult;
+            b = avg + (b - avg) * satMult;
+          }
+
+          // 6. HSL Color Mixer
+          if (hasHslChange) {
+            let [h, s, l] = rgbToHsl(clamp255(r), clamp255(g), clamp255(b));
+            if (s > 0.04) {
+              for (let c of hslColors) {
+                const adjHsl = state.hsl[c.id];
+                if (adjHsl.h === 0 && adjHsl.s === 0 && adjHsl.l === 0) continue;
+                let diff = Math.abs(h - c.center);
+                if (diff > 180) diff = 360 - diff;
+                if (diff < 45) {
+                  const weight = 1 - diff / 45;
+                  h += adjHsl.h * weight;
+                  s = Math.max(0, Math.min(1, s + (adjHsl.s / 100) * weight * 0.6));
+                  l = Math.max(0, Math.min(1, l + (adjHsl.l / 100) * weight * 0.35));
+                }
+              }
+              [r, g, b] = hslToRgb(h, s, l);
+            }
+          }
+
+          // 7. Split Toning
+          if (a.splitHighlightSat > 0 && lum > 0.5) {
+            const amt = (a.splitHighlightSat / 300) * (lum - 0.5) * 2;
+            r = r * (1 - amt) + splitHiRgb[0] * amt;
+            g = g * (1 - amt) + splitHiRgb[1] * amt;
+            b = b * (1 - amt) + splitHiRgb[2] * amt;
+          }
+          if (a.splitShadowSat > 0 && lum <= 0.5) {
+            const amt = (a.splitShadowSat / 300) * (0.5 - lum) * 2;
+            r = r * (1 - amt) + splitShRgb[0] * amt;
+            g = g * (1 - amt) + splitShRgb[1] * amt;
+            b = b * (1 - amt) + splitShRgb[2] * amt;
+          }
+
+          // 8. LUT Color Matrix Grading
+          if (lutMix > 0) {
+            const lr = r * lut.r[0] + g * lut.r[1] + b * lut.r[2] + lut.bias[0];
+            const lg = r * lut.g[0] + g * lut.g[1] + b * lut.g[2] + lut.bias[1];
+            const lb = r * lut.b[0] + g * lut.b[1] + b * lut.b[2] + lut.bias[2];
+            r = r * (1 - lutMix) + lr * lutMix;
+            g = g * (1 - lutMix) + lg * lutMix;
+            b = b * (1 - lutMix) + lb * lutMix;
+          }
+
+          // 9. Local Masking (Radial, Linear, Brush)
+          if (state.mask.type !== 'none') {
+            let mAlpha = 0;
+            const nx = (x / sw) * 100;
+            const ny = (y / sh) * 100;
+            if (state.mask.type === 'radial') {
+              const dist = Math.hypot(nx - state.mask.x, ny - state.mask.y);
+              const inner = Math.max(1, state.mask.radius * (1 - state.mask.feather / 110));
+              const outer = Math.max(inner + 1, state.mask.radius);
+              mAlpha = dist <= inner ? 1 : dist >= outer ? 0 : 1 - (dist - inner) / (outer - inner);
+            } else if (state.mask.type === 'linear') {
+              const span = Math.max(5, state.mask.feather);
+              const edge = state.mask.y;
+              mAlpha = ny <= edge - span ? 1 : ny >= edge + span ? 0 : 1 - (ny - (edge - span)) / (span * 2);
+            } else if (state.mask.type === 'brush' && brushMaskData) {
+              mAlpha = brushMaskData[i + 3] / 255;
+            }
+            if (state.mask.invert) mAlpha = 1 - mAlpha;
+
+            if (mAlpha > 0.001) {
+              const mExp = Math.pow(2, (state.mask.exposure * mAlpha) / 55);
+              r = r * mExp + state.mask.temp * 0.65 * mAlpha;
+              g = g * mExp;
+              b = b * mExp - state.mask.temp * 0.65 * mAlpha;
+
+              if (state.mask.contrast !== 0) {
+                const mc = (259 * (state.mask.contrast * mAlpha + 255)) / (255 * (259 - state.mask.contrast * mAlpha));
+                r = mc * (r - 128) + 128;
+                g = mc * (g - 128) + 128;
+                b = mc * (b - 128) + 128;
+              }
+              if (state.mask.saturation !== 0) {
+                const av = (r + g + b) / 3;
+                const sm = 1 + (state.mask.saturation / 100) * mAlpha;
+                r = av + (r - av) * sm;
+                g = av + (g - av) * sm;
+                b = av + (b - av) * sm;
+              }
+              if (state.mask.overlay) {
+                r = r * (1 - mAlpha * 0.45) + 244 * (mAlpha * 0.45);
+                g = g * (1 - mAlpha * 0.45) + 63 * (mAlpha * 0.45);
+                b = b * (1 - mAlpha * 0.45) + 94 * (mAlpha * 0.45);
+              }
+            }
+          }
+
+          // 10. Vignette
+          if (a.vignette !== 0) {
+            const dRatio = Math.hypot(x - cx, y - cy) / maxDist;
+            const vig = 1 + (a.vignette / 100) * Math.pow(dRatio, 1.8);
+            r *= vig; g *= vig; b *= vig;
+          }
+
+          data[i] = clamp255(r);
+          data[i + 1] = clamp255(g);
+          data[i + 2] = clamp255(b);
+        }
+      }
+
+      wCtx.putImageData(imgData, 0, 0);
+
+      // Composite onto mainCanvas
+      ctx.drawImage(work, 0, 0);
+
+      // Draw Text / Watermark Overlay if set
+      if (state.overlayText.trim() !== '') {
+        ctx.save();
+        const fontSize = Math.max(18, Math.round(sw * 0.036));
+        ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+        ctx.fillStyle = state.overlayColor;
+        ctx.shadowColor = 'rgba(0,0,0,0.75)';
+        ctx.shadowBlur = 10;
+        ctx.textAlign = 'right';
+        ctx.fillText(state.overlayText, sw - Math.round(sw * 0.03), sh - Math.round(sh * 0.035));
+        ctx.restore();
+      }
+
+      // Split View Overlay (Left = Original, Right = Edited)
+      if (state.splitView) {
+        const halfW = Math.floor(sw / 2);
+        ctx.drawImage(srcCanvas, sx, sy, halfW, sh, 0, 0, halfW, sh);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(halfW - 1, 0, 3, sh);
+      }
+    }
+
+    // =========================================================
+    // 5. INTERACTIVE RETOUCH, FX & MASK BRUSHES ON CANVAS
+    // =========================================================
+    const mainCanvasEl = document.getElementById('mainCanvas');
+    const brushCursorEl = document.getElementById('brushCursor');
+    let isPainting = false;
+
+    function applyBrushStroke(clientX, clientY) {
+      if (!state.hasImage) return;
+      const rect = mainCanvasEl.getBoundingClientRect();
+      const scaleX = state.baseCanvas.width / rect.width;
+      const scaleY = state.baseCanvas.height / rect.height;
+      const bx = (clientX - rect.left) * scaleX;
+      const by = (clientY - rect.top) * scaleY;
+      const radius = state.brush.size * scaleX * 0.5;
+      const alpha = state.brush.strength / 100;
+
+      // Brush Mask painting
+      if (state.mask.type === 'brush') {
+        const mScaleX = state.maskCanvas.width / rect.width;
+        const mScaleY = state.maskCanvas.height / rect.height;
+        const mCtx = state.maskCanvas.getContext('2d');
+        const g = mCtx.createRadialGradient((clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, 1, (clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, state.brush.size * mScaleX * 0.5);
+        g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        mCtx.fillStyle = g;
+        mCtx.beginPath();
+        mCtx.arc((clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, state.brush.size * mScaleX * 0.5, 0, Math.PI * 2);
+        mCtx.fill();
+        scheduleRender();
+        return;
+      }
+
+      if (state.brush.mode === 'none') return;
+      const bCtx = state.baseCanvas.getContext('2d');
+      bCtx.save();
+
+      if (state.brush.mode === 'smooth') {
+        bCtx.beginPath();
+        bCtx.arc(bx, by, radius, 0, Math.PI * 2);
+        bCtx.clip();
+        bCtx.filter = `blur(${Math.max(2, Math.round(radius * 0.18))}px)`;
+        bCtx.globalAlpha = alpha * 0.65;
+        bCtx.drawImage(state.baseCanvas, 0, 0);
+      } else if (state.brush.mode === 'whiten') {
+        const g = bCtx.createRadialGradient(bx, by, 1, bx, by, radius);
+        g.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.28})`);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        bCtx.globalCompositeOperation = 'screen';
+        bCtx.fillStyle = g;
+        bCtx.beginPath();
+        bCtx.arc(bx, by, radius, 0, Math.PI * 2);
+        bCtx.fill();
+      } else if (state.brush.mode === 'heal') {
+        bCtx.beginPath();
+        bCtx.arc(bx, by, radius, 0, Math.PI * 2);
+        bCtx.clip();
+        bCtx.globalAlpha = 0.85;
+        bCtx.drawImage(state.baseCanvas, bx - radius * 2.2, by - radius, radius * 2, radius * 2, bx - radius, by - radius, radius * 2, radius * 2);
+      } else if (state.brush.mode === 'bokeh') {
+        for (let k = 0; k < 3; k++) {
+          const ox = bx + (Math.random() - 0.5) * radius * 1.6;
+          const oy = by + (Math.random() - 0.5) * radius * 1.6;
+          const br = radius * (0.25 + Math.random() * 0.45);
+          bCtx.globalCompositeOperation = 'screen';
+          bCtx.fillStyle = `rgba(255, 215, 130, ${alpha * 0.25})`;
+          bCtx.beginPath();
+          bCtx.arc(ox, oy, br, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+      } else if (state.brush.mode === 'sparks') {
+        bCtx.globalCompositeOperation = 'screen';
+        for (let k = 0; k < 6; k++) {
+          const ox = bx + (Math.random() - 0.5) * radius * 1.8;
+          const oy = by + (Math.random() - 0.5) * radius * 1.8;
+          bCtx.fillStyle = `rgba(255, 180, 50, ${alpha * 0.85})`;
+          bCtx.beginPath();
+          bCtx.arc(ox, oy, 1.5 + Math.random() * 2.5, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+      } else if (state.brush.mode === 'smoke') {
+        const g = bCtx.createRadialGradient(bx, by, 1, bx, by, radius * 1.3);
+        g.addColorStop(0, `rgba(226, 232, 240, ${alpha * 0.22})`);
+        g.addColorStop(1, 'rgba(226, 232, 240, 0)');
+        bCtx.fillStyle = g;
+        bCtx.beginPath();
+        bCtx.arc(bx, by, radius * 1.3, 0, Math.PI * 2);
+        bCtx.fill();
+      } else if (state.brush.mode === 'rain') {
+        bCtx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.55})`;
+        bCtx.lineWidth = 1.5;
+        for (let k = 0; k < 5; k++) {
+          const ox = bx + (Math.random() - 0.5) * radius * 2;
+          const oy = by + (Math.random() - 0.5) * radius * 2;
+          bCtx.beginPath();
+          bCtx.moveTo(ox, oy);
+          bCtx.lineTo(ox - 6, oy + 22);
+          bCtx.stroke();
+        }
+      }
+      bCtx.restore();
+      updateProxyFromBase();
+      scheduleRender();
+    }
+
+    mainCanvasEl.addEventListener('pointerdown', (e) => {
+      if (state.brush.mode !== 'none' || state.mask.type === 'brush') {
+        isPainting = true;
+        applyBrushStroke(e.clientX, e.clientY);
+      }
+    });
+    mainCanvasEl.addEventListener('pointermove', (e) => {
+      if (state.brush.mode !== 'none' || state.mask.type === 'brush') {
+        brushCursorEl.classList.remove('hidden');
+        brushCursorEl.style.left = `${e.clientX}px`;
+        brushCursorEl.style.top = `${e.clientY}px`;
+        brushCursorEl.style.width = `${state.brush.size}px`;
+        brushCursorEl.style.height = `${state.brush.size}px`;
+      } else {
+        brushCursorEl.classList.add('hidden');
+      }
+      if (isPainting) applyBrushStroke(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      if (isPainting) {
+        isPainting = false;
+        if (state.brush.mode !== 'none') pushHistory();
+      }
+    });
+    mainCanvasEl.addEventListener('pointerleave', () => brushCursorEl.classList.add('hidden'));
+
+    // =========================================================
+    // 6. TABS, TOOLS, BACKGROUND REMOVER, EXPORT & SHORTCUTS
+    // =========================================================
+    const tabTitles = {
+      raw: 'Camera Raw & Light',
+      hsl: 'HSL Color Mixer & Tone',
+      luts: 'Free LUTs & Studio Presets',
+      mask: 'Local Masking (Radial / Linear / Brush)',
+      retouch: 'Precision Retouch & FX Brushes',
+      bg: 'Smart Background Remover',
+      crop: 'Crop, Rotate & Watermark',
+      export: 'Pro Download & Passport Sheet'
+    };
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool-btn').forEach(b => {
+          b.className = 'tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200';
+        });
+        btn.className = 'tool-btn active flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40';
+
+        const tab = btn.dataset.tab;
+        document.getElementById('panelTitle').textContent = tabTitles[tab] || tab;
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      });
+    });
+
+    // Mask Controls
+    document.querySelectorAll('.mask-type-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.mask-type-btn').forEach(b => b.className = 'mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300');
+        btn.className = 'mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-blue-600 text-white';
+        state.mask.type = btn.dataset.masktype;
+        scheduleRender();
+      };
+    });
+    document.getElementById('chkMaskOverlay').onchange = (e) => { state.mask.overlay = e.target.checked; scheduleRender(); };
+    document.getElementById('btnInvertMask').onclick = () => { state.mask.invert = !state.mask.invert; scheduleRender(); };
+    document.getElementById('btnClearMask').onclick = () => {
+      state.maskCanvas.getContext('2d').clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
+      state.mask.exposure = 0; state.mask.contrast = 0; state.mask.temp = 0; state.mask.saturation = 0;
+      syncAllSlidersUI();
+      scheduleRender();
+    };
+    document.getElementById('btnBakeMask').onclick = () => {
+      if (!state.hasImage) return;
+      renderImage(true);
+      const rendered = document.getElementById('mainCanvas');
+      state.baseCanvas.width = rendered.width;
+      state.baseCanvas.height = rendered.height;
+      state.baseCanvas.getContext('2d').drawImage(rendered, 0, 0);
+      updateProxyFromBase();
+      state.mask.type = 'none';
+      state.mask.overlay = false;
+      document.getElementById('chkMaskOverlay').checked = false;
+      pushHistory();
+      renderImage(true);
+    };
+
+    // Brush Mode Buttons
+    document.querySelectorAll('.brush-mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.brush-mode-btn').forEach(b => b.className = 'brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left');
+        btn.className = 'brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-blue-600 text-white text-left';
+        state.brush.mode = btn.dataset.brush;
+      };
+    });
+
+    // Smart Corner-Sample Background Remover
+    document.getElementById('btnRemoveBgAuto').onclick = () => {
+      if (!state.hasImage) return;
+      const w = state.baseCanvas.width, h = state.baseCanvas.height;
+      const ctx = state.baseCanvas.getContext('2d');
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      // Sample top-left & top-right corner background color
+      const r0 = (d[0] + d[(w - 1) * 4]) / 2;
+      const g0 = (d[1] + d[(w - 1) * 4 + 1]) / 2;
+      const b0 = (d[2] + d[(w - 1) * 4 + 2]) / 2;
+      const tol = state.adj.bgTolerance * 2.2;
+      const feather = Math.max(1, state.adj.bgFeather * 2);
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - r0, d[i + 1] - g0, d[i + 2] - b0);
+        if (dist < tol) {
+          d[i + 3] = 0;
+        } else if (dist < tol + feather) {
+          d[i + 3] = Math.round(((dist - tol) / feather) * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      updateProxyFromBase();
+      pushHistory();
+      renderImage(true);
+    };
+
+    document.getElementById('btnRestoreBg').onclick = () => {
+      if (state.history.length > 0) {
+        const orig = state.history[0];
+        state.baseCanvas.width = orig.width;
+        state.baseCanvas.height = orig.height;
+        state.baseCanvas.getContext('2d').drawImage(orig, 0, 0);
+        updateProxyFromBase();
+        pushHistory();
+        renderImage(true);
+      }
+    };
+
+    document.querySelectorAll('.bg-fill-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.bgFill = btn.dataset.bgfill;
+        renderImage(true);
+      };
+    });
+
+    // Crop, Rotate & Flip
+    document.getElementById('btnRotate90').onclick = () => {
+      if (!state.hasImage) return;
+      const w = state.baseCanvas.width, h = state.baseCanvas.height;
+      const tmp = document.createElement('canvas');
+      tmp.width = h; tmp.height = w;
+      const tCtx = tmp.getContext('2d');
+      tCtx.translate(h / 2, w / 2);
+      tCtx.rotate(Math.PI / 2);
+      tCtx.drawImage(state.baseCanvas, -w / 2, -h / 2);
+      state.baseCanvas.width = h; state.baseCanvas.height = w;
+      state.baseCanvas.getContext('2d').drawImage(tmp, 0, 0);
+      updateProxyFromBase();
+      pushHistory();
+      renderImage(true);
+    };
+
+    document.getElementById('btnFlipH').onclick = () => {
+      if (!state.hasImage) return;
+      const w = state.baseCanvas.width, h = state.baseCanvas.height;
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      const tCtx = tmp.getContext('2d');
+      tCtx.translate(w, 0);
+      tCtx.scale(-1, 1);
+      tCtx.drawImage(state.baseCanvas, 0, 0);
+      state.baseCanvas.getContext('2d').clearRect(0, 0, w, h);
+      state.baseCanvas.getContext('2d').drawImage(tmp, 0, 0);
+      updateProxyFromBase();
+      pushHistory();
+      renderImage(true);
+    };
+
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.ratio-btn').forEach(b => b.className = 'ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold');
+        btn.className = 'ratio-btn py-1.5 rounded bg-blue-600 text-white text-[11px] font-semibold';
+        state.cropRatio = btn.dataset.ratio;
+        renderImage(true);
+      };
+    });
+
+    // Watermark & Text
+    document.getElementById('txtOverlayInput').oninput = (e) => { state.overlayText = e.target.value; scheduleRender(); };
+    document.getElementById('txtColorInput').oninput = (e) => { state.overlayColor = e.target.value; scheduleRender(); };
+    document.getElementById('btnAddWatermark').onclick = () => {
+      state.overlayText = '© SAMUEL PHOTO STUDIO';
+      document.getElementById('txtOverlayInput').value = state.overlayText;
+      renderImage(true);
+    };
+    document.getElementById('btnClearText').onclick = () => {
+      state.overlayText = '';
+      document.getElementById('txtOverlayInput').value = '';
+      renderImage(true);
+    };
+
+    // Compare & Reset Buttons
+    const btnCompare = document.getElementById('btnCompareHold');
+    btnCompare.addEventListener('pointerdown', () => { state.compareHold = true; renderImage(true); });
+    window.addEventListener('pointerup', () => { if (state.compareHold) { state.compareHold = false; renderImage(true); } });
+
+    document.getElementById('btnSideBySide').onclick = () => {
+      state.splitView = !state.splitView;
+      renderImage(true);
+    };
+
+    document.getElementById('btnResetHSL').onclick = () => {
+      hslColors.forEach(c => { state.hsl[c.id] = { h: 0, s: 0, l: 0 }; });
+      buildHslPanel();
+      renderImage(true);
+    };
+
+    document.getElementById('btnResetAll').onclick = () => {
+      Object.assign(state.adj, defaultAdj);
+      hslColors.forEach(c => { state.hsl[c.id] = { h: 0, s: 0, l: 0 }; });
+      state.bgFill = 'transparent';
+      state.cropRatio = 'free';
+      state.overlayText = '';
+      syncAllSlidersUI();
+      buildHslPanel();
+      buildLutsAndPresetsUI();
+      renderImage(true);
+    };
+
+    // Save Custom Preset
+    document.getElementById('btnSaveCustomPreset').onclick = () => {
+      const name = prompt('Andika izina rya Preset yawe nshya:', 'My Studio Look');
+      if (!name) return;
+      freePresets.unshift({ name, values: { ...state.adj } });
+      buildLutsAndPresetsUI();
+    };
+
+    // Download Pro Photo
+    function downloadEditedPhoto() {
+      if (!state.hasImage) {
+        alert('Banza ufungure ifoto mbere yo gukora Download!');
+        return;
+      }
+      renderImage(true);
+      const src = document.getElementById('mainCanvas');
+      const format = document.getElementById('exportFormat').value;
+      const scale = parseFloat(document.getElementById('exportScale').value || '1');
+      const fileName = (document.getElementById('exportFileName').value || 'samuel-photo-studio').trim();
+      const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(src.width * scale));
+      out.height = Math.max(1, Math.round(src.height * scale));
+      out.getContext('2d').drawImage(src, 0, 0, out.width, out.height);
+
+      const link = document.createElement('a');
+      link.download = `${fileName}.${ext}`;
+      link.href = out.toDataURL(format, 0.95);
+      link.click();
+    }
+
+    document.getElementById('btnDownloadPro').onclick = downloadEditedPhoto;
+    document.getElementById('btnQuickDownload').onclick = downloadEditedPhoto;
+
+    // 8-Up Passport Sheet Export
+    document.getElementById('btnExportPassportSheet').onclick = () => {
+      if (!state.hasImage) return;
+      renderImage(true);
+      const src = document.getElementById('mainCanvas');
+      const sheet = document.createElement('canvas');
+      sheet.width = 1800; sheet.height = 1200; // 6x4 inch @ 300dpi
+      const sCtx = sheet.getContext('2d');
+      sCtx.fillStyle = '#ffffff';
+      sCtx.fillRect(0, 0, 1800, 1200);
+
+      const cellW = 410, cellH = 530;
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 4; col++) {
+          const px = 40 + col * 440;
+          const py = 50 + row * 570;
+          sCtx.drawImage(src, px, py, cellW, cellH);
+          sCtx.strokeStyle = '#cbd5e1';
+          sCtx.strokeRect(px, py, cellW, cellH);
+        }
+      }
+      const link = document.createElement('a');
+      link.download = 'samuel-passport-8up-sheet.jpg';
+      link.href = sheet.toDataURL('image/jpeg', 0.96);
+      link.click();
+    };
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        document.getElementById('btnUndo').click();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        document.getElementById('btnRedo').click();
+      } else if (e.key === '\\') {
+        state.compareHold = true;
+        renderImage(true);
+      } else if (e.key === '[') {
+        state.brush.size = Math.max(6, state.brush.size - 6);
+        syncAllSlidersUI();
+      } else if (e.key === ']') {
+        state.brush.size = Math.min(150, state.brush.size + 6);
+        syncAllSlidersUI();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === '\\' && state.compareHold) {
+        state.compareHold = false;
+        renderImage(true);
+      }
+    });
+
+    // Initialize UI
+    initSliders();
+  </script>
+</body>
+</html>
