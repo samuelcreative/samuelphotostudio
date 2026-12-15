@@ -127,7 +127,7 @@
           <span class="font-extrabold tracking-wider text-sm md:text-base bg-gradient-to-r from-white via-blue-200 to-violet-300 bg-clip-text text-transparent">SAMUEL</span>
           <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">PRO STUDIO</span>
         </div>
-        <p class="text-[10px] text-slate-400 hidden sm:block">Skin Finer • Look 709 & Log • Curves • Color Wheels • FX</p>
+        <p class="text-[10px] text-slate-400 hidden sm:block">Skin Finer • Look 709 • Curves • Color Wheels • Grid & Project</p>
       </div>
     </div>
 
@@ -146,6 +146,20 @@
       <button id="btnAutoEnhance" title="One-Click Smart Auto Enhance" class="bg-violet-600/20 hover:bg-violet-600/30 text-violet-200 border border-violet-500/40 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-300"></i>
         <span class="hidden sm:inline">Auto AI</span>
+      </button>
+
+      <button id="btnCopySettings" title="Copy Color & Edit Settings" class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300">
+        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-300"></i>
+        <span>Copy</span>
+      </button>
+      <button id="btnPasteSettings" title="Paste Copied Settings" class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 disabled:opacity-40" disabled>
+        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-emerald-300"></i>
+        <span>Paste</span>
+      </button>
+
+      <button id="btnGridToggle" title="Rule of Thirds / Design Grid Guides" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-amber-300">
+        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+        <span>Grid</span>
       </button>
 
       <button id="btnInstallApp" title="Install kuri Windows cyangwa Android" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
@@ -285,7 +299,7 @@
         </div>
         <h1 class="text-xl font-extrabold text-white tracking-tight">SAMUEL PHOTO STUDIO</h1>
         <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-          Skin Finer, Look 709 & Log, Tone Curve, 3-Way Color Wheels, Film Grain & Light Leaks, Portrait Depth Blur, na Canvas Formats byose hamwe.
+          Skin Finer, Look 709 & Log, Tone Curve, 3-Way Color Wheels, Noise Reduction & Detail Boost, Grid Guides, na Project Save/Load byose hamwe.
         </p>
         <div class="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center">
           <label for="fileInput" class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
@@ -335,7 +349,7 @@
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Presence, Detail & Vignette</p>
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Detail, Noise Reduction & Vignette</p>
             <div id="sliders-detail" class="space-y-3"></div>
           </div>
         </div>
@@ -347,6 +361,10 @@
               <p class="text-[11px] font-bold text-rose-300 uppercase tracking-wider">Skin Finer & Beauty Retouch</p>
               <button id="btnApplySkinFiner" class="text-[10px] bg-rose-600 hover:bg-rose-500 text-white font-bold px-2.5 py-1 rounded">Apply Skin Pass</button>
             </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-0.5">
+              <input id="chkSkinToneLock" type="checkbox" checked class="rounded accent-rose-500" />
+              <span>Skin Tone Protect / Lock (Rinda Uruhu)</span>
+            </label>
             <div id="sliders-skin" class="space-y-3"></div>
           </div>
 
@@ -494,6 +512,18 @@
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Frame Border & Design Guides</p>
+            <div id="sliders-frame" class="space-y-3"></div>
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="chkGridGuides" type="checkbox" class="rounded accent-amber-500" />
+                <span>Rule of Thirds / Poster Guides</span>
+              </label>
+              <input id="frameColorInput" type="color" value="#ffffff" class="w-8 h-7 rounded bg-transparent border border-slate-700 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
             <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Smart Background Remover & Fill</p>
             <div id="sliders-bg" class="space-y-3"></div>
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -521,7 +551,7 @@
           </div>
         </div>
 
-        <!-- TAB 8: PRO EXPORT & DOWNLOAD -->
+        <!-- TAB 8: PRO EXPORT, PROJECT SAVE/LOAD & DOWNLOAD -->
         <div id="tab-export" class="tab-pane hidden space-y-4">
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
             <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Pro Download & Export Settings</p>
@@ -551,6 +581,19 @@
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>DOWNLOAD IFOTO NONAHA (Ctrl+S)</span>
             </button>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Save & Load Full Project (.JSON)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSaveProjectJson" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-blue-300 border border-slate-700">
+                Save Project .JSON
+              </button>
+              <label for="projectJsonInput" class="cursor-pointer py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700 text-center">
+                Load Project .JSON
+              </label>
+              <input id="projectJsonInput" type="file" accept=".json" class="hidden" />
+            </div>
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2">
@@ -590,7 +633,7 @@
     const defaultAdj = {
       temp: 0, tint: 0,
       exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
-      clarity: 0, dehaze: 0, vibrance: 0, saturation: 0, sharpen: 0, vignette: 0,
+      clarity: 0, dehaze: 0, vibrance: 0, saturation: 0, sharpen: 0, noiseReduction: 0, vignette: 0,
       skinSmooth: 0, skinTextureKeep: 65, skinGlow: 0, skinDodgeBurn: 0,
       curveShadow: 0, curveMidtone: 0, curveHighlight: 0, curveFade: 0,
       wheelShadowHue: 220, wheelShadowAmt: 0,
@@ -598,7 +641,7 @@
       wheelHighHue: 45, wheelHighAmt: 0,
       filmGrain: 0, halation: 0, lightLeak: 0,
       depthBlur: 0, depthFocusSize: 42,
-      splitHighlightHue: 40, splitHighlightSat: 0, splitShadowHue: 220, splitShadowSat: 0,
+      frameBorder: 0,
       lutIndex: 0, lutIntensity: 85,
       bgTolerance: 35, bgFeather: 10
     };
@@ -627,6 +670,9 @@
         purple: { h: 0, s: 0, l: 0 }
       },
       activeHslColor: 'orange',
+      skinToneLock: true,
+      gridGuides: false,
+      frameColor: '#ffffff',
       mask: {
         type: 'none', overlay: false, invert: false,
         x: 50, y: 50, radius: 40, feather: 25,
@@ -644,6 +690,7 @@
       rafPending: false,
       history: [],
       historyIndex: -1,
+      copiedSettings: null,
       panX: 0,
       panY: 0,
       spaceHeld: false
@@ -667,12 +714,12 @@
 
     const freePresets = [
       { name: 'Log → Look 709', values: { exposure: 6, contrast: 14, highlights: -16, shadows: 18, vibrance: 14, clarity: 10, curveShadow: -16, curveHighlight: 16, lutIndex: 1, lutIntensity: 85 } },
+      { name: 'Warm Editorial', values: { exposure: 6, contrast: 10, temp: 16, highlights: -14, shadows: 14, vibrance: 14, lutIndex: 3 } },
+      { name: 'Moody Teal', values: { exposure: -4, contrast: 18, temp: -10, shadows: 10, clarity: 16, wheelShadowHue: 195, wheelShadowAmt: 22, lutIndex: 2 } },
+      { name: 'Clean Studio', values: { exposure: 8, contrast: 10, highlights: -12, shadows: 14, clarity: 12, sharpen: 20, skinSmooth: 22 } },
+      { name: 'Golden Hour', values: { exposure: 6, contrast: 12, temp: 24, vibrance: 20, halation: 20, lightLeak: 25, lutIndex: 5 } },
       { name: 'Studio Beauty Glow', values: { exposure: 8, contrast: 8, highlights: -16, shadows: 20, temp: 10, skinSmooth: 35, skinTextureKeep: 75, skinGlow: 25, vibrance: 12 } },
-      { name: 'Natural Skin Finer', values: { exposure: 5, contrast: 6, highlights: -10, shadows: 14, temp: 12, skinSmooth: 28, skinTextureKeep: 80, skinDodgeBurn: 15, lutIndex: 3 } },
-      { name: 'Cinematic Drama', values: { exposure: -4, contrast: 24, highlights: -25, shadows: 12, clarity: 22, curveShadow: -18, curveHighlight: 18, lutIndex: 2 } },
       { name: 'Analog Film 35mm', values: { contrast: 12, curveFade: 20, filmGrain: 35, halation: 25, lightLeak: 20, lutIndex: 5 } },
-      { name: 'Portrait Depth Pop', values: { exposure: 6, contrast: 12, vibrance: 16, depthBlur: 45, depthFocusSize: 40, vignette: -18 } },
-      { name: 'Matte Editorial', values: { contrast: -8, curveFade: 28, shadows: 16, saturation: -10, vignette: -15 } },
       { name: 'Noir Monochrome', values: { contrast: 28, clarity: 25, filmGrain: 25, vignette: -35, lutIndex: 11 } }
     ];
 
@@ -758,7 +805,8 @@
       createProSlider(detailBox, { key: 'dehaze', targetObj: state.adj, label: 'Dehaze', min: -100, max: 100 });
       createProSlider(detailBox, { key: 'vibrance', targetObj: state.adj, label: 'Vibrance', min: -100, max: 100 });
       createProSlider(detailBox, { key: 'saturation', targetObj: state.adj, label: 'Saturation', min: -100, max: 100 });
-      createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Sharpening', min: 0, max: 100 });
+      createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Detail Boost / Sharpen', min: 0, max: 100 });
+      createProSlider(detailBox, { key: 'noiseReduction', targetObj: state.adj, label: 'Noise Reduction', min: 0, max: 100 });
       createProSlider(detailBox, { key: 'vignette', targetObj: state.adj, label: 'Vignette', min: -100, max: 100 });
 
       const skinBox = document.getElementById('sliders-skin');
@@ -809,6 +857,10 @@
       const brushBox = document.getElementById('sliders-brush');
       createProSlider(brushBox, { key: 'size', targetObj: state.brush, label: 'Brush Size (px)', min: 6, max: 150, defaultVal: 36, onChange: () => {} });
       createProSlider(brushBox, { key: 'strength', targetObj: state.brush, label: 'Brush Strength (%)', min: 5, max: 100, defaultVal: 55, onChange: () => {} });
+
+      createProSlider(document.getElementById('sliders-frame'), {
+        key: 'frameBorder', targetObj: state.adj, label: 'Frame Border Width', min: 0, max: 120, defaultVal: 0
+      });
 
       const bgBox = document.getElementById('sliders-bg');
       createProSlider(bgBox, { key: 'bgTolerance', targetObj: state.adj, label: 'Color Tolerance', min: 5, max: 120, defaultVal: 35, onChange: () => {} });
@@ -872,7 +924,86 @@
       });
     }
 
-    // One-Click Log -> Look 709 Grade
+    document.getElementById('chkSkinToneLock').onchange = (e) => {
+      state.skinToneLock = e.target.checked;
+      scheduleRender();
+    };
+
+    document.getElementById('btnGridToggle').onclick = () => {
+      state.gridGuides = !state.gridGuides;
+      scheduleRender();
+    };
+
+    document.getElementById('chkGridGuides').onchange = (e) => {
+      state.gridGuides = e.target.checked;
+      scheduleRender();
+    };
+
+    document.getElementById('frameColorInput').oninput = (e) => {
+      state.frameColor = e.target.value;
+      scheduleRender();
+    };
+
+    document.getElementById('btnCopySettings').onclick = () => {
+      state.copiedSettings = {
+        adj: Object.assign({}, state.adj),
+        hsl: JSON.parse(JSON.stringify(state.hsl))
+      };
+      document.getElementById('btnPasteSettings').disabled = false;
+    };
+
+    document.getElementById('btnPasteSettings').onclick = () => {
+      if (!state.copiedSettings) return;
+      Object.assign(state.adj, defaultAdj, state.copiedSettings.adj);
+      state.hsl = JSON.parse(JSON.stringify(state.copiedSettings.hsl));
+      syncAllSlidersUI();
+      buildHslPanel();
+      buildLutsAndPresetsUI();
+      scheduleRender();
+    };
+
+    document.getElementById('btnSaveProjectJson').onclick = () => {
+      const proj = {
+        app: 'Samuel Photo Studio',
+        adj: state.adj,
+        hsl: state.hsl,
+        cropRatio: state.cropRatio,
+        overlayText: state.overlayText,
+        overlayColor: state.overlayColor,
+        frameColor: state.frameColor
+      };
+      const blob = new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.download = 'samuel-studio-project.json';
+      link.href = URL.createObjectURL(blob);
+      link.click();
+    };
+
+    document.getElementById('projectJsonInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const proj = JSON.parse(String(reader.result || '{}'));
+          if (proj.adj) Object.assign(state.adj, defaultAdj, proj.adj);
+          if (proj.hsl) state.hsl = proj.hsl;
+          if (proj.cropRatio) state.cropRatio = proj.cropRatio;
+          if (typeof proj.overlayText === 'string') {
+            state.overlayText = proj.overlayText;
+            document.getElementById('txtOverlayInput').value = proj.overlayText;
+          }
+          if (proj.overlayColor) state.overlayColor = proj.overlayColor;
+          if (proj.frameColor) state.frameColor = proj.frameColor;
+          syncAllSlidersUI();
+          buildHslPanel();
+          buildLutsAndPresetsUI();
+          scheduleRender();
+        } catch (_) {}
+      };
+      reader.readAsText(f);
+    });
+
     document.getElementById('btnLook709').onclick = () => {
       if (!state.hasImage) return;
       Object.assign(state.adj, defaultAdj, freePresets[0].values);
@@ -881,7 +1012,6 @@
       scheduleRender();
     };
 
-    // One-Click Smart Auto AI Enhance
     document.getElementById('btnAutoEnhance').onclick = () => {
       if (!state.hasImage) return;
       state.adj.exposure = 8;
@@ -1210,6 +1340,19 @@
       const wCtx = work.getContext('2d');
       wCtx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
 
+      // Noise Reduction pass
+      if (state.adj.noiseReduction > 0) {
+        const nr = document.createElement('canvas');
+        nr.width = sw; nr.height = sh;
+        const nrCtx = nr.getContext('2d');
+        nrCtx.filter = `blur(${Math.max(1, Math.round((state.adj.noiseReduction / 100) * 3.5))}px)`;
+        nrCtx.drawImage(work, 0, 0);
+        wCtx.save();
+        wCtx.globalAlpha = (state.adj.noiseReduction / 100) * 0.55;
+        wCtx.drawImage(nr, 0, 0);
+        wCtx.restore();
+      }
+
       const imgData = wCtx.getImageData(0, 0, sw, sh);
       const data = imgData.data;
 
@@ -1237,9 +1380,14 @@
           const i = (y * sw + x) * 4;
           if (data[i + 3] === 0) continue;
 
-          let r = data[i];
-          let g = data[i + 1];
-          let b = data[i + 2];
+          const origR = data[i];
+          const origG = data[i + 1];
+          const origB = data[i + 2];
+          const isSkin = state.skinToneLock && origR > origG && origG > origB && origR > 65;
+
+          let r = origR;
+          let g = origG;
+          let b = origB;
 
           r += a.temp * 0.65 + a.tint * 0.25;
           g -= a.tint * 0.45;
@@ -1254,7 +1402,7 @@
             b = (b - dh) * (1 + a.dehaze / 220);
           }
 
-          const totalContrast = a.contrast + a.clarity * 0.45;
+          const totalContrast = a.contrast + a.clarity * 0.45 + a.sharpen * 0.18;
           if (totalContrast !== 0) {
             const cf = (259 * (totalContrast * 1.1 + 255)) / (255 * (259 - totalContrast * 1.1));
             r = cf * (r - 128) + 128;
@@ -1295,8 +1443,7 @@
           }
 
           if (a.skinGlow > 0 || a.skinDodgeBurn !== 0) {
-            const isWarmSkin = r > g && g > b && r > 60;
-            if (isWarmSkin) {
+            if (origR > origG && origG > origB && origR > 60) {
               if (a.skinGlow > 0) {
                 const gl = (a.skinGlow / 100) * 18;
                 r += gl; g += gl * 0.85; b += gl * 0.6;
@@ -1365,6 +1512,12 @@
             r = r * (1 - lutMix) + lr * lutMix;
             g = g * (1 - lutMix) + lg * lutMix;
             b = b * (1 - lutMix) + lb * lutMix;
+          }
+
+          if (isSkin) {
+            r = r * 0.65 + origR * 0.35;
+            g = g * 0.65 + origG * 0.35;
+            b = b * 0.65 + origB * 0.35;
           }
 
           if (state.mask.type !== 'none') {
@@ -1467,6 +1620,16 @@
 
       ctx.drawImage(work, 0, 0);
 
+      // Frame Border
+      if (a.frameBorder > 0) {
+        const bw = Math.round((a.frameBorder / 120) * Math.min(sw, sh) * 0.08);
+        ctx.save();
+        ctx.strokeStyle = state.frameColor;
+        ctx.lineWidth = bw * 2;
+        ctx.strokeRect(0, 0, sw, sh);
+        ctx.restore();
+      }
+
       if (state.overlayText.trim() !== '') {
         ctx.save();
         const fontSize = Math.max(18, Math.round(sw * 0.036));
@@ -1476,6 +1639,20 @@
         ctx.shadowBlur = 10;
         ctx.textAlign = 'right';
         ctx.fillText(state.overlayText, sw - Math.round(sw * 0.03), sh - Math.round(sh * 0.035));
+        ctx.restore();
+      }
+
+      // Grid Guides for Composition & Poster Layout
+      if (state.gridGuides) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = Math.max(1, Math.round(sw / 700));
+        ctx.beginPath();
+        ctx.moveTo(sw / 3, 0); ctx.lineTo(sw / 3, sh);
+        ctx.moveTo((sw * 2) / 3, 0); ctx.lineTo((sw * 2) / 3, sh);
+        ctx.moveTo(0, sh / 3); ctx.lineTo(sw, sh / 3);
+        ctx.moveTo(0, (sh * 2) / 3); ctx.lineTo(sw, (sh * 2) / 3);
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -1643,8 +1820,8 @@
       luts: 'LUTs, Grain, Halation & Light Leaks',
       mask: 'Portrait Depth Blur & Local Masking',
       retouch: 'Precision Retouch & FX Brushes',
-      canvas: 'Canvas Sizes, Background & Text',
-      export: 'Pro Download & Passport Sheet'
+      canvas: 'Canvas Sizes, Frame, BG & Text',
+      export: 'Pro Download, Project & Passport Sheet'
     };
 
     document.querySelectorAll('.tool-btn').forEach(btn => {
@@ -1793,7 +1970,8 @@
     function resetAllStudio() {
       Object.assign(state.adj, defaultAdj);
       hslColors.forEach(c => { state.hsl[c.id] = { h: 0, s: 0, l: 0 }; });
-      state.bgFill = 'transparent'; state.cropRatio = 'free'; state.overlayText = ''; state.wipeMode = false;
+      state.bgFill = 'transparent'; state.cropRatio = 'free'; state.overlayText = ''; state.wipeMode = false; state.gridGuides = false;
+      document.getElementById('chkGridGuides').checked = false;
       state.panX = 0; state.panY = 0; applyPanTransform();
       syncAllSlidersUI(); buildHslPanel(); buildLutsAndPresetsUI(); renderImage(true);
     }
@@ -1809,9 +1987,12 @@
     function downloadEditedPhoto() {
       if (!state.hasImage) { alert('Banza ufungure ifoto mbere yo gukora Download!'); return; }
       const prevWipe = state.wipeMode;
+      const prevGrid = state.gridGuides;
       state.wipeMode = false;
+      state.gridGuides = false;
       renderImage(true);
       state.wipeMode = prevWipe;
+      state.gridGuides = prevGrid;
 
       const src = document.getElementById('mainCanvas');
       const format = document.getElementById('exportFormat').value;
@@ -1902,3 +2083,4 @@
   </script>
 </body>
 </html>
+
