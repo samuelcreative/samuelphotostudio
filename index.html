@@ -5,18 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samuel Photo Studio – Pro Photo Editor</title>
 
-  <!-- Custom SAMUEL Aperture Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M32 9 L42 26 M53 22 L35 28 M50 45 L33 36 M32 55 L22 38 M11 42 L29 36 M14 19 L31 28' stroke='%2360a5fa' stroke-width='2.2' stroke-linecap='round' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23090d16' stroke='%23e2e8f0' stroke-width='2.2'/%3E%3Ctext x='32' y='36' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='11' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%233b82f6' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23090d16' stroke='%23f8fafc' stroke-width='2'/%3E%3Ctext x='32' y='36' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='11' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E" />
   <meta name="theme-color" content="#090d16" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Samuel Photo Studio" />
 
-  <!-- Dynamic Web App Manifest for Windows & Android Install -->
   <script>
-    (function setupManifest() {
-      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23090d16'/%3E%3Ccircle cx='96' cy='96' r='68' fill='none' stroke='%233b82f6' stroke-width='10'/%3E%3Cpath d='M96 28 L126 78 M158 66 L105 84 M149 134 L99 108 M96 164 L66 114 M34 126 L87 108 M43 58 L93 84' stroke='%2360a5fa' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='96' r='28' fill='%23090d16' stroke='%23f8fafc' stroke-width='5'/%3E%3Ctext x='96' y='108' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='32' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E";
-      const manifest = {
+    (function () {
+      const iconUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23090d16'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%233b82f6' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='28' fill='%23090d16' stroke='%23f8fafc' stroke-width='5'/%3E%3Ctext x='96' y='108' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='32' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E";
+      const manifestObj = {
         name: "Samuel Photo Studio",
         short_name: "Samuel Studio",
         start_url: "./",
@@ -25,19 +23,17 @@
         background_color: "#090d16",
         theme_color: "#090d16",
         icons: [
-          { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-          { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any" }
         ]
       };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
       const link = document.createElement("link");
       link.rel = "manifest";
-      link.href = URL.createObjectURL(blob);
+      link.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
       document.head.appendChild(link);
     })();
   </script>
 
-  <!-- Tailwind CSS & Lucide Icons -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -102,17 +98,16 @@
 </head>
 <body class="h-screen w-screen flex flex-col">
 
-  <!-- Auto-Clear Stale Service Workers / Caches -->
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        for (let r of regs) r.unregister();
-      }).catch(() => {});
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        for (var i = 0; i < regs.length; i++) regs[i].unregister();
+      }).catch(function () {});
     }
     if ('caches' in window) {
-      caches.keys().then(keys => {
-        for (let k of keys) caches.delete(k);
-      }).catch(() => {});
+      caches.keys().then(function (keys) {
+        for (var i = 0; i < keys.length; i++) caches.delete(keys[i]);
+      }).catch(function () {});
     }
   </script>
 
@@ -123,7 +118,6 @@
         <svg viewBox="0 0 64 64" class="w-full h-full">
           <rect width="64" height="64" rx="14" fill="#090d16"/>
           <circle cx="32" cy="32" r="22" fill="none" stroke="#3b82f6" stroke-width="4"/>
-          <path d="M32 10 L42 26 M52 22 L35 28 M49 44 L33 36 M32 54 L22 38 M12 42 L29 36 M15 20 L31 28" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
           <circle cx="32" cy="32" r="9" fill="#090d16" stroke="#f8fafc" stroke-width="2"/>
           <text x="32" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#ffffff">S</text>
         </svg>
@@ -183,7 +177,7 @@
     </div>
   </header>
 
-  <!-- INSTALL GUIDE MODAL (WINDOWS & ANDROID) -->
+  <!-- INSTALL GUIDE MODAL -->
   <div id="installModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-950 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -196,7 +190,7 @@
       <div class="space-y-3 text-xs text-slate-300">
         <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
           <p class="font-bold text-blue-300">Kuri Windows (Chrome / Edge):</p>
-          <p>Kanda ku kamenyetso ka <b>Install</b> kari mu murongo wa aderesi (*address bar*) hejuru iburyo, hanyuma wemeze <b>Install</b> kugira ngo ijye ku mashini yawe.</p>
+          <p>Kanda ku kamenyetso ka <b>Install</b> kari mu murongo wa aderesi (<i>address bar</i>) hejuru iburyo, hanyuma wemeze <b>Install</b> kugira ngo ijye ku mashini yawe.</p>
         </div>
         <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
           <p class="font-bold text-emerald-300">Kuri Android (Google Chrome):</p>
@@ -206,7 +200,7 @@
     </div>
   </div>
 
-  <!-- PC SHORTCUTS MODAL (?) -->
+  <!-- PC SHORTCUTS MODAL -->
   <div id="shortcutsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-950 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -221,176 +215,4 @@
         <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Hindura Ubunini bw'Uburoso</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-blue-300 font-mono">[  na  ]</kbd></div>
         <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Kongera / Kugabanya Imbaraga z'Uburoso</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-blue-300 font-mono">-  na  +</kbd></div>
         <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Hoza Ukande Urebe Ifoto ya Mbere</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono">\</kbd></div>
-        <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Pan / Sunika Ifoto (Hoza hasi + Kurura)</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono">Space + Drag</kbd></div>
-        <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Download Ifoto Yihuse</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono">Ctrl + S</kbd></div>
-        <div class="flex justify-between py-1.5"><span class="text-slate-300">Reset Yose</span><kbd class="px-2 py-0.5 rounded bg-slate-800 text-rose-300 font-mono">R</kbd></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MAIN WORKSPACE -->
-  <div id="dropZone" class="flex-1 flex flex-col md:flex-row overflow-hidden">
-
-    <!-- LEFT TOOL RAIL -->
-    <nav id="toolRail" class="bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 flex md:flex-col items-center justify-around md:justify-start gap-1 p-1.5 md:w-20 shrink-0 overflow-x-auto z-20">
-      <button data-tab="raw" class="tool-btn active flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40">
-        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-        <span>Raw & Light</span>
-      </button>
-      <button data-tab="hsl" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="palette" class="w-4 h-4"></i>
-        <span>HSL & Tone</span>
-      </button>
-      <button data-tab="luts" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="film" class="w-4 h-4"></i>
-        <span>LUTs & Presets</span>
-      </button>
-      <button data-tab="mask" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="circle-dot" class="w-4 h-4"></i>
-        <span>Masking</span>
-      </button>
-      <button data-tab="retouch" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>
-        <span>Retouch & FX</span>
-      </button>
-      <button data-tab="bg" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="scissors" class="w-4 h-4"></i>
-        <span>Background</span>
-      </button>
-      <button data-tab="crop" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="crop" class="w-4 h-4"></i>
-        <span>Crop & Text</span>
-      </button>
-      <button data-tab="export" class="tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2.5 md:w-full rounded-xl text-[11px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200">
-        <i data-lucide="share" class="w-4 h-4"></i>
-        <span>Pro Export</span>
-      </button>
-    </nav>
-
-    <!-- CENTER CANVAS VIEWPORT -->
-    <main id="canvasArea" class="flex-1 relative checkerboard flex items-center justify-center overflow-hidden p-3 md:p-6">
-
-      <div id="welcomeCard" class="max-w-md w-full bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-2xl p-6 text-center shadow-2xl z-10">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 p-0.5 shadow-xl shadow-blue-600/30">
-          <svg viewBox="0 0 64 64" class="w-full h-full">
-            <rect width="64" height="64" rx="14" fill="#090d16"/>
-            <circle cx="32" cy="32" r="22" fill="none" stroke="#3b82f6" stroke-width="4"/>
-            <path d="M32 10 L42 26 M52 22 L35 28 M49 44 L33 36 M32 54 L22 38 M12 42 L29 36 M15 20 L31 28" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="32" cy="32" r="9" fill="#090d16" stroke="#f8fafc" stroke-width="2"/>
-            <text x="32" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#ffffff">S</text>
-          </svg>
-        </div>
-        <h1 class="text-xl font-extrabold text-white tracking-tight">SAMUEL PHOTO STUDIO</h1>
-        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-          Kora <b>Import</b> y'ifoto yawe cyangwa ukande <b>Install</b> kuri Windows na Android kugira ngo ujye uyikoresha nk'app.
-        </p>
-        <div class="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center">
-          <label for="fileInput" class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
-            <i data-lucide="folder-up" class="w-4 h-4"></i>
-            <span>Import Ifoto</span>
-          </label>
-          <button id="btnLoadSample" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="wand-2" class="w-4 h-4 text-violet-400"></i>
-            <span>Ifoto y'Urugero</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="canvasWrapper" class="hidden relative flex items-center justify-center max-w-full max-h-full">
-        <canvas id="mainCanvas" class="max-w-full max-h-[75vh] md:max-h-[82vh] rounded-lg shadow-2xl border border-slate-800/80 block transition-transform duration-75"></canvas>
-        <div id="brushCursor" class="hidden pointer-events-none fixed rounded-full border-2 border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 z-50"></div>
-      </div>
-
-      <div id="statusBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/90 border border-slate-800 px-3.5 py-1.5 rounded-full text-[11px] text-slate-300 flex items-center gap-3 shadow-lg z-20">
-        <span id="imgDimensions">0 × 0 px</span>
-        <span class="text-slate-600">•</span>
-        <span id="brushInfoBadge" class="text-blue-300">Brush: 36px / 55%</span>
-        <span class="text-slate-600">•</span>
-        <span id="renderModeBadge" class="text-emerald-400 font-semibold">Full HD Ready</span>
-      </div>
-    </main>
-
-    <!-- RIGHT INSPECTOR PANEL -->
-    <aside class="w-full md:w-80 lg:w-96 bg-slate-950 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col h-[42vh] md:h-auto shrink-0 z-20">
-      <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
-        <h2 id="panelTitle" class="text-xs font-extrabold uppercase tracking-wider text-blue-300">Camera Raw & Light</h2>
-        <span class="text-[10px] text-slate-400">Kanda <b class="text-slate-200">- / +</b> cyangwa <b class="text-slate-200">↺</b></span>
-      </div>
-
-      <div id="panelContent" class="flex-1 overflow-y-auto p-4 space-y-4">
-
-        <!-- TAB 1: CAMERA RAW & LIGHT -->
-        <div id="tab-raw" class="tab-pane space-y-4">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">White Balance & Color</p>
-            <div id="sliders-wb" class="space-y-3"></div>
-          </div>
-
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Tone & Exposure</p>
-            <div id="sliders-tone" class="space-y-3"></div>
-          </div>
-
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Presence, Detail & Vignette</p>
-            <div id="sliders-detail" class="space-y-3"></div>
-          </div>
-        </div>
-
-        <!-- TAB 2: HSL & SPLIT TONING -->
-        <div id="tab-hsl" class="tab-pane hidden space-y-4">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">HSL Color Mixer</p>
-              <button id="btnResetHSL" class="text-[11px] text-blue-400 hover:underline">Reset HSL</button>
-            </div>
-            <div id="hslColorSwatches" class="grid grid-cols-6 gap-1.5"></div>
-            <div id="sliders-hsl" class="space-y-3 pt-1"></div>
-          </div>
-
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Color Grading / Split Toning</p>
-            <div id="sliders-split" class="space-y-3"></div>
-          </div>
-        </div>
-
-        <!-- TAB 3: FREE LUTS & PRESETS -->
-        <div id="tab-luts" class="tab-pane hidden space-y-4">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Free Pro LUTs & Import</p>
-              <label for="cubeInput" class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-blue-300 px-2 py-1 rounded border border-slate-700">
-                Import .CUBE
-              </label>
-              <input id="cubeInput" type="file" accept=".cube" class="hidden" />
-            </div>
-            <div id="sliders-lut-intensity" class="space-y-2"></div>
-            <div id="lutGrid" class="grid grid-cols-2 gap-2 pt-1"></div>
-          </div>
-
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Free Studio Presets</p>
-              <div class="flex gap-1">
-                <label for="presetJsonInput" class="cursor-pointer text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded border border-slate-700">
-                  Import
-                </label>
-                <input id="presetJsonInput" type="file" accept=".json" class="hidden" />
-                <button id="btnSaveCustomPreset" class="text-[10px] bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2 py-1 rounded hover:bg-blue-600/30">
-                  + Bika
-                </button>
-              </div>
-            </div>
-            <div id="presetGrid" class="grid grid-cols-2 gap-2"></div>
-          </div>
-        </div>
-
-        <!-- TAB 4: LOCAL MASKING -->
-        <div id="tab-mask" class="tab-pane hidden space-y-4">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Hitamo Ubwoko bwa Mask</p>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button data-masktype="none" class="mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-blue-600 text-white">Nta Mask</button>
-              <button data-
-
-                
+        <div class="flex justify-between py-1.5 border-b border-slate-900"><span class="text-slate-300">Pan / Sunika Ifoto (Hoza hasi +
