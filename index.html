@@ -127,7 +127,7 @@
           <span class="font-extrabold tracking-wider text-sm md:text-base bg-gradient-to-r from-white via-blue-200 to-violet-300 bg-clip-text text-transparent">SAMUEL</span>
           <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">PRO STUDIO</span>
         </div>
-        <p class="text-[10px] text-slate-400 hidden sm:block">Skin Finer • Look 709 • Curves • Color Wheels • Grid & Project</p>
+        <p class="text-[10px] text-slate-400 hidden sm:block">Unsharp Mask • YCbCr Skin Lock • Interactive Crop • Multi-Text • Edge BG</p>
       </div>
     </div>
 
@@ -299,7 +299,7 @@
         </div>
         <h1 class="text-xl font-extrabold text-white tracking-tight">SAMUEL PHOTO STUDIO</h1>
         <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-          Skin Finer, Look 709 & Log, Tone Curve, 3-Way Color Wheels, Noise Reduction & Detail Boost, Grid Guides, na Project Save/Load byose hamwe.
+          Unsharp Mask, YCbCr Skin Tone Lock, Interactive Crop Box, Multi-Text & Fonts, Edge-Refined BG Remover, Look 709, na Project Save/Load.
         </p>
         <div class="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center">
           <label for="fileInput" class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
@@ -315,6 +315,15 @@
 
       <div id="canvasWrapper" class="hidden relative flex items-center justify-center max-w-full max-h-full">
         <canvas id="mainCanvas" class="max-w-full max-h-[75vh] md:max-h-[82vh] rounded-lg shadow-2xl border border-slate-800/80 block transition-transform duration-75"></canvas>
+
+        <!-- Interactive Crop Overlay -->
+        <div id="cropBoxOverlay" class="hidden absolute border-2 border-amber-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] cursor-move z-30">
+          <div data-handle="nw" class="crop-handle absolute -top-2 -left-2 w-4 h-4 bg-amber-400 border-2 border-slate-950 rounded-full cursor-nwse-resize"></div>
+          <div data-handle="ne" class="crop-handle absolute -top-2 -right-2 w-4 h-4 bg-amber-400 border-2 border-slate-950 rounded-full cursor-nesw-resize"></div>
+          <div data-handle="sw" class="crop-handle absolute -bottom-2 -left-2 w-4 h-4 bg-amber-400 border-2 border-slate-950 rounded-full cursor-nesw-resize"></div>
+          <div data-handle="se" class="crop-handle absolute -bottom-2 -right-2 w-4 h-4 bg-amber-400 border-2 border-slate-950 rounded-full cursor-nwse-resize"></div>
+        </div>
+
         <div id="brushCursor" class="hidden pointer-events-none fixed rounded-full border-2 border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 z-50"></div>
       </div>
 
@@ -349,7 +358,7 @@
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Detail, Noise Reduction & Vignette</p>
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Unsharp Detail, Noise & Vignette</p>
             <div id="sliders-detail" class="space-y-3"></div>
           </div>
         </div>
@@ -363,7 +372,7 @@
             </div>
             <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-0.5">
               <input id="chkSkinToneLock" type="checkbox" checked class="rounded accent-rose-500" />
-              <span>Skin Tone Protect / Lock (Rinda Uruhu)</span>
+              <span>YCbCr Skin Tone Lock (Rinda Uruhu)</span>
             </label>
             <div id="sliders-skin" class="space-y-3"></div>
           </div>
@@ -489,10 +498,19 @@
           </div>
         </div>
 
-        <!-- TAB 7: CANVAS FORMATS, BACKGROUND & WATERMARK -->
+        <!-- TAB 7: CANVAS FORMATS, CROP BOX, BACKGROUND & MULTI-TEXT -->
         <div id="tab-canvas" class="tab-pane hidden space-y-4">
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Social, Poster & Print Canvas Sizes</p>
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Interactive Crop Box</p>
+              <button id="btnToggleCropBox" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded font-bold">
+                Open Crop Box
+              </button>
+            </div>
+            <div id="cropActionRow" class="hidden grid grid-cols-2 gap-2">
+              <button id="btnApplyCropBox" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Apply Crop</button>
+              <button id="btnCancelCropBox" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
+            </div>
             <div class="grid grid-cols-2 gap-2">
               <button id="btnRotate90" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
                 <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate 90°
@@ -524,7 +542,7 @@
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Smart Background Remover & Fill</p>
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Edge-Refined Background Remover</p>
             <div id="sliders-bg" class="space-y-3"></div>
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button id="btnRemoveBgAuto" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white">Kuraho Background</button>
@@ -539,14 +557,25 @@
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
-            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Text & SAMUEL Studio Watermark</p>
+            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Multi-Text, Fonts & Watermark</p>
             <input id="txtOverlayInput" type="text" placeholder="Andika izina, titre ya poster cyangwa amagambo..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 outline-none" />
-            <div class="flex items-center gap-2">
-              <input id="txtColorInput" type="color" value="#ffffff" class="w-9 h-9 rounded bg-transparent border border-slate-700 cursor-pointer" />
-              <button id="btnAddWatermark" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-blue-300 border border-slate-700">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="txtFontSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none">
+                <option value="'Inter', sans-serif">Inter Modern</option>
+                <option value="Georgia, serif">Georgia Classic</option>
+                <option value="Impact, sans-serif">Impact Poster</option>
+                <option value="monospace">Monospace Tech</option>
+              </select>
+              <div class="flex items-center gap-1.5">
+                <input id="txtColorInput" type="color" value="#ffffff" class="w-8 h-8 rounded bg-transparent border border-slate-700 cursor-pointer" />
+                <button id="btnAddTextLayer" class="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">+ Add Text</button>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button id="btnAddWatermark" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-blue-300 border border-slate-700">
                 + SAMUEL STUDIO Logo
               </button>
-              <button id="btnClearText" class="py-2 px-3 rounded-lg bg-rose-950/60 text-rose-300 text-xs">Siba</button>
+              <button id="btnClearText" class="py-1.5 px-3 rounded-lg bg-rose-950/60 text-rose-300 text-xs">Siba Yose</button>
             </div>
           </div>
         </div>
@@ -681,8 +710,9 @@
       brush: { mode: 'none', size: 36, strength: 55 },
       bgFill: 'transparent',
       cropRatio: 'free',
-      overlayText: '',
-      overlayColor: '#ffffff',
+      cropBoxActive: false,
+      cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+      textLayers: [],
       compareHold: false,
       wipeMode: false,
       wipePos: 0.5,
@@ -716,7 +746,7 @@
       { name: 'Log → Look 709', values: { exposure: 6, contrast: 14, highlights: -16, shadows: 18, vibrance: 14, clarity: 10, curveShadow: -16, curveHighlight: 16, lutIndex: 1, lutIntensity: 85 } },
       { name: 'Warm Editorial', values: { exposure: 6, contrast: 10, temp: 16, highlights: -14, shadows: 14, vibrance: 14, lutIndex: 3 } },
       { name: 'Moody Teal', values: { exposure: -4, contrast: 18, temp: -10, shadows: 10, clarity: 16, wheelShadowHue: 195, wheelShadowAmt: 22, lutIndex: 2 } },
-      { name: 'Clean Studio', values: { exposure: 8, contrast: 10, highlights: -12, shadows: 14, clarity: 12, sharpen: 20, skinSmooth: 22 } },
+      { name: 'Clean Studio', values: { exposure: 8, contrast: 10, highlights: -12, shadows: 14, clarity: 12, sharpen: 25, skinSmooth: 22 } },
       { name: 'Golden Hour', values: { exposure: 6, contrast: 12, temp: 24, vibrance: 20, halation: 20, lightLeak: 25, lutIndex: 5 } },
       { name: 'Studio Beauty Glow', values: { exposure: 8, contrast: 8, highlights: -16, shadows: 20, temp: 10, skinSmooth: 35, skinTextureKeep: 75, skinGlow: 25, vibrance: 12 } },
       { name: 'Analog Film 35mm', values: { contrast: 12, curveFade: 20, filmGrain: 35, halation: 25, lightLeak: 20, lutIndex: 5 } },
@@ -805,7 +835,7 @@
       createProSlider(detailBox, { key: 'dehaze', targetObj: state.adj, label: 'Dehaze', min: -100, max: 100 });
       createProSlider(detailBox, { key: 'vibrance', targetObj: state.adj, label: 'Vibrance', min: -100, max: 100 });
       createProSlider(detailBox, { key: 'saturation', targetObj: state.adj, label: 'Saturation', min: -100, max: 100 });
-      createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Detail Boost / Sharpen', min: 0, max: 100 });
+      createProSlider(detailBox, { key: 'sharpen', targetObj: state.adj, label: 'Unsharp Mask / Detail', min: 0, max: 100 });
       createProSlider(detailBox, { key: 'noiseReduction', targetObj: state.adj, label: 'Noise Reduction', min: 0, max: 100 });
       createProSlider(detailBox, { key: 'vignette', targetObj: state.adj, label: 'Vignette', min: -100, max: 100 });
 
@@ -864,7 +894,7 @@
 
       const bgBox = document.getElementById('sliders-bg');
       createProSlider(bgBox, { key: 'bgTolerance', targetObj: state.adj, label: 'Color Tolerance', min: 5, max: 120, defaultVal: 35, onChange: () => {} });
-      createProSlider(bgBox, { key: 'bgFeather', targetObj: state.adj, label: 'Edge Smoothness', min: 0, max: 40, defaultVal: 10, onChange: () => {} });
+      createProSlider(bgBox, { key: 'bgFeather', targetObj: state.adj, label: 'Edge Refine Smoothness', min: 0, max: 40, defaultVal: 10, onChange: () => {} });
 
       buildHslPanel();
       buildLutsAndPresetsUI();
@@ -924,1163 +954,64 @@
       });
     }
 
-    document.getElementById('chkSkinToneLock').onchange = (e) => {
-      state.skinToneLock = e.target.checked;
-      scheduleRender();
-    };
-
-    document.getElementById('btnGridToggle').onclick = () => {
-      state.gridGuides = !state.gridGuides;
-      scheduleRender();
-    };
-
-    document.getElementById('chkGridGuides').onchange = (e) => {
-      state.gridGuides = e.target.checked;
-      scheduleRender();
-    };
-
-    document.getElementById('frameColorInput').oninput = (e) => {
-      state.frameColor = e.target.value;
-      scheduleRender();
-    };
-
-    document.getElementById('btnCopySettings').onclick = () => {
-      state.copiedSettings = {
-        adj: Object.assign({}, state.adj),
-        hsl: JSON.parse(JSON.stringify(state.hsl))
-      };
-      document.getElementById('btnPasteSettings').disabled = false;
-    };
-
-    document.getElementById('btnPasteSettings').onclick = () => {
-      if (!state.copiedSettings) return;
-      Object.assign(state.adj, defaultAdj, state.copiedSettings.adj);
-      state.hsl = JSON.parse(JSON.stringify(state.copiedSettings.hsl));
-      syncAllSlidersUI();
-      buildHslPanel();
-      buildLutsAndPresetsUI();
-      scheduleRender();
-    };
-
-    document.getElementById('btnSaveProjectJson').onclick = () => {
-      const proj = {
-        app: 'Samuel Photo Studio',
-        adj: state.adj,
-        hsl: state.hsl,
-        cropRatio: state.cropRatio,
-        overlayText: state.overlayText,
-        overlayColor: state.overlayColor,
-        frameColor: state.frameColor
-      };
-      const blob = new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' });
-      const link = document.createElement('a');
-      link.download = 'samuel-studio-project.json';
-      link.href = URL.createObjectURL(blob);
-      link.click();
-    };
-
-    document.getElementById('projectJsonInput').addEventListener('change', (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const proj = JSON.parse(String(reader.result || '{}'));
-          if (proj.adj) Object.assign(state.adj, defaultAdj, proj.adj);
-          if (proj.hsl) state.hsl = proj.hsl;
-          if (proj.cropRatio) state.cropRatio = proj.cropRatio;
-          if (typeof proj.overlayText === 'string') {
-            state.overlayText = proj.overlayText;
-            document.getElementById('txtOverlayInput').value = proj.overlayText;
-          }
-          if (proj.overlayColor) state.overlayColor = proj.overlayColor;
-          if (proj.frameColor) state.frameColor = proj.frameColor;
-          syncAllSlidersUI();
-          buildHslPanel();
-          buildLutsAndPresetsUI();
-          scheduleRender();
-        } catch (_) {}
-      };
-      reader.readAsText(f);
-    });
-
-    document.getElementById('btnLook709').onclick = () => {
-      if (!state.hasImage) return;
-      Object.assign(state.adj, defaultAdj, freePresets[0].values);
-      syncAllSlidersUI();
-      buildLutsAndPresetsUI();
-      scheduleRender();
-    };
-
-    document.getElementById('btnAutoEnhance').onclick = () => {
-      if (!state.hasImage) return;
-      state.adj.exposure = 8;
-      state.adj.contrast = 14;
-      state.adj.highlights = -14;
-      state.adj.shadows = 16;
-      state.adj.vibrance = 18;
-      state.adj.clarity = 10;
-      syncAllSlidersUI();
-      scheduleRender();
-    };
-
-    document.getElementById('btnCurveS').onclick = () => {
-      state.adj.curveShadow = -22;
-      state.adj.curveMidtone = 4;
-      state.adj.curveHighlight = 22;
-      state.adj.curveFade = 0;
-      syncAllSlidersUI();
-      scheduleRender();
-    };
-    document.getElementById('btnCurveFade').onclick = () => {
-      state.adj.curveShadow = 15;
-      state.adj.curveMidtone = 0;
-      state.adj.curveHighlight = -8;
-      state.adj.curveFade = 28;
-      syncAllSlidersUI();
-      scheduleRender();
-    };
-
-    document.getElementById('btnApplySkinFiner').onclick = () => {
-      if (!state.hasImage) return;
-      const w = state.baseCanvas.width, h = state.baseCanvas.height;
-      const ctx = state.baseCanvas.getContext('2d');
-      const smoothAmt = state.adj.skinSmooth / 100;
-      if (smoothAmt > 0) {
-        const tmp = document.createElement('canvas');
-        tmp.width = w; tmp.height = h;
-        const tCtx = tmp.getContext('2d');
-        tCtx.filter = `blur(${Math.max(2, Math.round(smoothAmt * 8))}px)`;
-        tCtx.drawImage(state.baseCanvas, 0, 0);
-        ctx.save();
-        ctx.globalAlpha = smoothAmt * (1 - state.adj.skinTextureKeep / 140);
-        ctx.drawImage(tmp, 0, 0);
-        ctx.restore();
-      }
-      state.adj.skinSmooth = 0;
-      state.adj.skinGlow = 0;
-      state.adj.skinDodgeBurn = 0;
-      syncAllSlidersUI();
-      updateProxyFromBase();
-      pushHistory();
-      renderImage(true);
-    };
-
-    function loadImageToStudio(imgSource) {
-      const w = imgSource.naturalWidth || imgSource.width;
-      const h = imgSource.naturalHeight || imgSource.height;
-
-      state.baseCanvas.width = w;
-      state.baseCanvas.height = h;
-      const bCtx = state.baseCanvas.getContext('2d');
-      bCtx.clearRect(0, 0, w, h);
-      bCtx.drawImage(imgSource, 0, 0, w, h);
-
-      const maxProxy = 960;
-      const scale = Math.min(1, maxProxy / Math.max(w, h));
-      state.proxyCanvas.width = Math.max(1, Math.round(w * scale));
-      state.proxyCanvas.height = Math.max(1, Math.round(h * scale));
-      state.proxyCanvas.getContext('2d').drawImage(state.baseCanvas, 0, 0, state.proxyCanvas.width, state.proxyCanvas.height);
-
-      state.maskCanvas.width = state.proxyCanvas.width;
-      state.maskCanvas.height = state.proxyCanvas.height;
-      state.maskCanvas.getContext('2d').clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
-
-      state.panX = 0; state.panY = 0;
-      applyPanTransform();
-
-      state.hasImage = true;
-      document.getElementById('welcomeCard').classList.add('hidden');
-      document.getElementById('canvasWrapper').classList.remove('hidden');
-      document.getElementById('statusBar').classList.remove('hidden');
-      document.getElementById('imgDimensions').textContent = `${w} × ${h} px`;
-
-      pushHistory();
-      renderImage(true);
+    // YCbCr skin detector for reliable skin tone protection
+    function isSkinPixelYCbCr(r, g, b) {
+      const y = 0.299 * r + 0.587 * g + 0.114 * b;
+      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      return y > 45 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173;
     }
 
-    function applyPanTransform() {
+    // Interactive Crop Box controls
+    const cropBoxOverlay = document.getElementById('cropBoxOverlay');
+    const cropActionRow = document.getElementById('cropActionRow');
+    let cropDragMode = null;
+    let cropStartPointer = { x: 0, y: 0 };
+    let cropStartRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+
+    function updateCropBoxDOM() {
+      if (!state.cropBoxActive || !state.hasImage) {
+        cropBoxOverlay.classList.add('hidden');
+        cropActionRow.classList.add('hidden');
+        return;
+      }
+      cropBoxOverlay.classList.remove('hidden');
+      cropActionRow.classList.remove('hidden');
       const mc = document.getElementById('mainCanvas');
-      mc.style.transform = `translate(${state.panX}px, ${state.panY}px)`;
+      const cw = mc.clientWidth;
+      const ch = mc.clientHeight;
+      cropBoxOverlay.style.left = `${state.cropRect.x * cw}px`;
+      cropBoxOverlay.style.top = `${state.cropRect.y * ch}px`;
+      cropBoxOverlay.style.width = `${state.cropRect.w * cw}px`;
+      cropBoxOverlay.style.height = `${state.cropRect.h * ch}px`;
     }
 
-    function updateProxyFromBase() {
-      const w = state.baseCanvas.width;
-      const h = state.baseCanvas.height;
-      const maxProxy = 960;
-      const scale = Math.min(1, maxProxy / Math.max(w, h));
-      state.proxyCanvas.width = Math.max(1, Math.round(w * scale));
-      state.proxyCanvas.height = Math.max(1, Math.round(h * scale));
-      state.proxyCanvas.getContext('2d').drawImage(state.baseCanvas, 0, 0, state.proxyCanvas.width, state.proxyCanvas.height);
-    }
-
-    function pushHistory() {
-      const snap = document.createElement('canvas');
-      snap.width = state.baseCanvas.width;
-      snap.height = state.baseCanvas.height;
-      snap.getContext('2d').drawImage(state.baseCanvas, 0, 0);
-      state.history = state.history.slice(0, state.historyIndex + 1);
-      state.history.push(snap);
-      if (state.history.length > 15) state.history.shift();
-      state.historyIndex = state.history.length - 1;
-      updateUndoRedoButtons();
-    }
-
-    function updateUndoRedoButtons() {
-      document.getElementById('btnUndo').disabled = state.historyIndex <= 0;
-      document.getElementById('btnRedo').disabled = state.historyIndex >= state.history.length - 1;
-    }
-
-    document.getElementById('btnUndo').onclick = () => {
-      if (state.historyIndex > 0) {
-        state.historyIndex--;
-        const snap = state.history[state.historyIndex];
-        state.baseCanvas.width = snap.width;
-        state.baseCanvas.height = snap.height;
-        state.baseCanvas.getContext('2d').drawImage(snap, 0, 0);
-        updateProxyFromBase();
-        updateUndoRedoButtons();
-        renderImage(true);
-      }
-    };
-
-    document.getElementById('btnRedo').onclick = () => {
-      if (state.historyIndex < state.history.length - 1) {
-        state.historyIndex++;
-        const snap = state.history[state.historyIndex];
-        state.baseCanvas.width = snap.width;
-        state.baseCanvas.height = snap.height;
-        state.baseCanvas.getContext('2d').drawImage(snap, 0, 0);
-        updateProxyFromBase();
-        updateUndoRedoButtons();
-        renderImage(true);
-      }
-    };
-
-    function handleImportedFile(file) {
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => loadImageToStudio(img);
-      img.src = URL.createObjectURL(file);
-    }
-
-    document.getElementById('fileInput').addEventListener('change', (e) => {
-      handleImportedFile(e.target.files[0]);
-    });
-
-    const dropZone = document.getElementById('dropZone');
-    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); });
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const f = e.dataTransfer?.files?.[0];
-      if (f && f.type.startsWith('image/')) handleImportedFile(f);
-    });
-
-    document.getElementById('cubeInput').addEventListener('change', (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result || '');
-        const rows = text.split(/\r?\n/).map(l => l.trim().split(/\s+/).map(Number)).filter(arr => arr.length === 3 && arr.every(n => !Number.isNaN(n)));
-        if (rows.length > 0) {
-          let sumR = 0, sumG = 0, sumB = 0;
-          rows.forEach(([r, g, b]) => { sumR += r; sumG += g; sumB += b; });
-          const avgScale = Math.max(0.75, Math.min(1.25, ((sumR + sumG + sumB) / (rows.length * 3)) || 1));
-          freeLUTs.push({
-            name: f.name.replace(/\.cube$/i, ''),
-            r: [avgScale, 0, 0], g: [0, avgScale, 0], b: [0, 0, avgScale], bias: [0, 0, 0]
-          });
-          state.adj.lutIndex = freeLUTs.length - 1;
-          buildLutsAndPresetsUI();
-          scheduleRender();
-        }
-      };
-      reader.readAsText(f);
-    });
-
-    document.getElementById('presetJsonInput').addEventListener('change', (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || '{}'));
-          if (parsed && typeof parsed === 'object') {
-            freePresets.unshift({
-              name: parsed.name || f.name.replace(/\.json$/i, ''),
-              values: parsed.values || parsed
-            });
-            buildLutsAndPresetsUI();
-          }
-        } catch (_) {}
-      };
-      reader.readAsText(f);
-    });
-
-    document.getElementById('btnLoadSample').onclick = () => {
-      const c = document.createElement('canvas');
-      c.width = 1000; c.height = 700;
-      const ctx = c.getContext('2d');
-      const grad = ctx.createLinearGradient(0, 0, 1000, 700);
-      grad.addColorStop(0, '#1e3a8a');
-      grad.addColorStop(0.5, '#0f766e');
-      grad.addColorStop(1, '#9a3412');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1000, 700);
-
-      for (let i = 0; i < 18; i++) {
-        ctx.beginPath();
-        ctx.arc((i * 173) % 1000, (i * 97) % 700, 25 + (i % 5) * 14, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 220, 150, ${0.08 + (i % 4) * 0.04})`;
-        ctx.fill();
-      }
-      ctx.fillStyle = '#e09f7d';
-      ctx.beginPath();
-      ctx.arc(500, 280, 105, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.ellipse(500, 560, 210, 170, 0, Math.PI, 0);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.font = 'bold 26px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('SAMUEL PHOTO STUDIO – PRO CANVAS', 500, 645);
-      loadImageToStudio(c);
-    };
-
-    function scheduleRender() {
-      if (!state.hasImage || state.rafPending) return;
-      state.rafPending = true;
-      requestAnimationFrame(() => {
-        state.rafPending = false;
-        renderImage(!state.isDraggingSlider);
-      });
-    }
-
-    function clamp255(v) {
-      return v < 0 ? 0 : v > 255 ? 255 : v;
-    }
-
-    function rgbToHsl(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h = 0, s = 0, l = (max + min) / 2;
-      if (max !== min) {
-        const d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        switch (max) {
-          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-          case g: h = (b - r) / d + 2; break;
-          case b: h = (r - g) / d + 4; break;
-        }
-        h *= 60;
-      }
-      return [h, s, l];
-    }
-
-    function hslToRgb(h, s, l) {
-      h = ((h % 360) + 360) % 360;
-      const c = (1 - Math.abs(2 * l - 1)) * s;
-      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-      const m = l - c / 2;
-      let r1 = 0, g1 = 0, b1 = 0;
-      if (h < 60) { r1 = c; g1 = x; }
-      else if (h < 120) { r1 = x; g1 = c; }
-      else if (h < 180) { g1 = c; b1 = x; }
-      else if (h < 240) { g1 = x; b1 = c; }
-      else if (h < 300) { r1 = x; b1 = c; }
-      else { r1 = c; b1 = x; }
-      return [(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255];
-    }
-
-    function renderImage(fullQuality = true) {
+    document.getElementById('btnToggleCropBox').onclick = () => {
       if (!state.hasImage) return;
-      const mainCanvas = document.getElementById('mainCanvas');
-      const badge = document.getElementById('renderModeBadge');
+      state.cropBoxActive = !state.cropBoxActive;
+      state.cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+      updateCropBoxDOM();
+    };
 
-      const srcCanvas = fullQuality ? state.baseCanvas : state.proxyCanvas;
-      badge.textContent = fullQuality ? 'Full HD Ready' : 'Live Preview...';
-      badge.className = fullQuality ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold';
-
-      let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
-      if (state.cropRatio !== 'free') {
-        const [rw, rh] = state.cropRatio.split(':').map(Number);
-        const targetRatio = rw / rh;
-        const currentRatio = sw / sh;
-        if (currentRatio > targetRatio) {
-          const newW = Math.round(sh * targetRatio);
-          sx = Math.round((sw - newW) / 2);
-          sw = newW;
-        } else {
-          const newH = Math.round(sw / targetRatio);
-          sy = Math.round((sh - newH) / 2);
-          sh = newH;
-        }
-      }
-
-      mainCanvas.width = sw;
-      mainCanvas.height = sh;
-      const ctx = mainCanvas.getContext('2d');
-
-      if (state.bgFill !== 'transparent') {
-        ctx.fillStyle = state.bgFill;
-        ctx.fillRect(0, 0, sw, sh);
-      }
-
-      if (state.compareHold) {
-        ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-        return;
-      }
-
-      const work = document.createElement('canvas');
-      work.width = sw; work.height = sh;
-      const wCtx = work.getContext('2d');
-      wCtx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-
-      // Noise Reduction pass
-      if (state.adj.noiseReduction > 0) {
-        const nr = document.createElement('canvas');
-        nr.width = sw; nr.height = sh;
-        const nrCtx = nr.getContext('2d');
-        nrCtx.filter = `blur(${Math.max(1, Math.round((state.adj.noiseReduction / 100) * 3.5))}px)`;
-        nrCtx.drawImage(work, 0, 0);
-        wCtx.save();
-        wCtx.globalAlpha = (state.adj.noiseReduction / 100) * 0.55;
-        wCtx.drawImage(nr, 0, 0);
-        wCtx.restore();
-      }
-
-      const imgData = wCtx.getImageData(0, 0, sw, sh);
-      const data = imgData.data;
-
-      let brushMaskData = null;
-      if (state.mask.type === 'brush') {
-        const mTmp = document.createElement('canvas');
-        mTmp.width = sw; mTmp.height = sh;
-        mTmp.getContext('2d').drawImage(state.maskCanvas, 0, 0, sw, sh);
-        brushMaskData = mTmp.getContext('2d').getImageData(0, 0, sw, sh).data;
-      }
-
-      const a = state.adj;
-      const expFactor = Math.pow(2, a.exposure / 55);
-      const lut = freeLUTs[a.lutIndex] || freeLUTs[0];
-      const lutMix = a.lutIndex > 0 ? a.lutIntensity / 100 : 0;
-      const hasHslChange = Object.values(state.hsl).some(v => v.h !== 0 || v.s !== 0 || v.l !== 0);
-      const wheelShRgb = hslToRgb(a.wheelShadowHue, 1, 0.5);
-      const wheelMidRgb = hslToRgb(a.wheelMidHue, 1, 0.5);
-      const wheelHiRgb = hslToRgb(a.wheelHighHue, 1, 0.5);
-      const cx = sw * 0.5, cy = sh * 0.5;
-      const maxDist = Math.sqrt(cx * cx + cy * cy);
-
-      for (let y = 0; y < sh; y++) {
-        for (let x = 0; x < sw; x++) {
-          const i = (y * sw + x) * 4;
-          if (data[i + 3] === 0) continue;
-
-          const origR = data[i];
-          const origG = data[i + 1];
-          const origB = data[i + 2];
-          const isSkin = state.skinToneLock && origR > origG && origG > origB && origR > 65;
-
-          let r = origR;
-          let g = origG;
-          let b = origB;
-
-          r += a.temp * 0.65 + a.tint * 0.25;
-          g -= a.tint * 0.45;
-          b -= a.temp * 0.65 - a.tint * 0.25;
-
-          r *= expFactor; g *= expFactor; b *= expFactor;
-
-          if (a.dehaze !== 0) {
-            const dh = a.dehaze * 0.35;
-            r = (r - dh) * (1 + a.dehaze / 220);
-            g = (g - dh) * (1 + a.dehaze / 220);
-            b = (b - dh) * (1 + a.dehaze / 220);
-          }
-
-          const totalContrast = a.contrast + a.clarity * 0.45 + a.sharpen * 0.18;
-          if (totalContrast !== 0) {
-            const cf = (259 * (totalContrast * 1.1 + 255)) / (255 * (259 - totalContrast * 1.1));
-            r = cf * (r - 128) + 128;
-            g = cf * (g - 128) + 128;
-            b = cf * (b - 128) + 128;
-          }
-
-          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-          if (a.highlights !== 0 && lum > 0.5) {
-            const delta = a.highlights * 0.65 * ((lum - 0.5) * 2);
-            r += delta; g += delta; b += delta;
-          }
-          if (a.shadows !== 0 && lum < 0.5) {
-            const delta = a.shadows * 0.75 * ((0.5 - lum) * 2);
-            r += delta; g += delta; b += delta;
-          }
-          if (a.whites !== 0 && lum > 0.75) {
-            const dW = a.whites * 0.6 * ((lum - 0.75) * 4);
-            r += dW; g += dW; b += dW;
-          }
-          if (a.blacks !== 0 && lum < 0.25) {
-            const dB = a.blacks * 0.6 * ((0.25 - lum) * 4);
-            r += dB; g += dB; b += dB;
-          }
-
-          if (a.curveShadow !== 0 || a.curveMidtone !== 0 || a.curveHighlight !== 0 || a.curveFade > 0) {
-            const shW = Math.max(0, 1 - lum * 2);
-            const midW = Math.max(0, 1 - Math.abs(lum - 0.5) * 2.5);
-            const hiW = Math.max(0, (lum - 0.5) * 2);
-            const cDelta = a.curveShadow * 0.55 * shW + a.curveMidtone * 0.55 * midW + a.curveHighlight * 0.55 * hiW;
-            r += cDelta; g += cDelta; b += cDelta;
-            if (a.curveFade > 0) {
-              const lift = a.curveFade * 0.45;
-              r = r * (1 - a.curveFade / 350) + lift;
-              g = g * (1 - a.curveFade / 350) + lift;
-              b = b * (1 - a.curveFade / 350) + lift;
-            }
-          }
-
-          if (a.skinGlow > 0 || a.skinDodgeBurn !== 0) {
-            if (origR > origG && origG > origB && origR > 60) {
-              if (a.skinGlow > 0) {
-                const gl = (a.skinGlow / 100) * 18;
-                r += gl; g += gl * 0.85; b += gl * 0.6;
-              }
-              if (a.skinDodgeBurn !== 0) {
-                const db = (a.skinDodgeBurn / 100) * (lum > 0.5 ? 14 : -14);
-                r += db; g += db * 0.9; b += db * 0.8;
-              }
-            }
-          }
-
-          if (a.vibrance !== 0 || a.saturation !== 0) {
-            const avg = (r + g + b) / 3;
-            const maxC = Math.max(r, g, b);
-            const satAmount = (maxC - avg) / 255;
-            const vibBoost = (a.vibrance / 100) * (1 - satAmount);
-            const satMult = 1 + (a.saturation / 100) + vibBoost;
-            r = avg + (r - avg) * satMult;
-            g = avg + (g - avg) * satMult;
-            b = avg + (b - avg) * satMult;
-          }
-
-          if (hasHslChange) {
-            let [h, s, l] = rgbToHsl(clamp255(r), clamp255(g), clamp255(b));
-            if (s > 0.04) {
-              for (let c of hslColors) {
-                const adjHsl = state.hsl[c.id];
-                if (adjHsl.h === 0 && adjHsl.s === 0 && adjHsl.l === 0) continue;
-                let diff = Math.abs(h - c.center);
-                if (diff > 180) diff = 360 - diff;
-                if (diff < 45) {
-                  const weight = 1 - diff / 45;
-                  h += adjHsl.h * weight;
-                  s = Math.max(0, Math.min(1, s + (adjHsl.s / 100) * weight * 0.6));
-                  l = Math.max(0, Math.min(1, l + (adjHsl.l / 100) * weight * 0.35));
-                }
-              }
-              [r, g, b] = hslToRgb(h, s, l);
-            }
-          }
-
-          if (a.wheelShadowAmt > 0 && lum < 0.45) {
-            const amt = (a.wheelShadowAmt / 280) * ((0.45 - lum) / 0.45);
-            r = r * (1 - amt) + wheelShRgb[0] * amt;
-            g = g * (1 - amt) + wheelShRgb[1] * amt;
-            b = b * (1 - amt) + wheelShRgb[2] * amt;
-          }
-          if (a.wheelMidAmt > 0) {
-            const midW = Math.max(0, 1 - Math.abs(lum - 0.5) * 2.2);
-            const amt = (a.wheelMidAmt / 300) * midW;
-            r = r * (1 - amt) + wheelMidRgb[0] * amt;
-            g = g * (1 - amt) + wheelMidRgb[1] * amt;
-            b = b * (1 - amt) + wheelMidRgb[2] * amt;
-          }
-          if (a.wheelHighAmt > 0 && lum > 0.55) {
-            const amt = (a.wheelHighAmt / 280) * ((lum - 0.55) / 0.45);
-            r = r * (1 - amt) + wheelHiRgb[0] * amt;
-            g = g * (1 - amt) + wheelHiRgb[1] * amt;
-            b = b * (1 - amt) + wheelHiRgb[2] * amt;
-          }
-
-          if (lutMix > 0) {
-            const lr = r * lut.r[0] + g * lut.r[1] + b * lut.r[2] + lut.bias[0];
-            const lg = r * lut.g[0] + g * lut.g[1] + b * lut.g[2] + lut.bias[1];
-            const lb = r * lut.b[0] + g * lut.b[1] + b * lut.b[2] + lut.bias[2];
-            r = r * (1 - lutMix) + lr * lutMix;
-            g = g * (1 - lutMix) + lg * lutMix;
-            b = b * (1 - lutMix) + lb * lutMix;
-          }
-
-          if (isSkin) {
-            r = r * 0.65 + origR * 0.35;
-            g = g * 0.65 + origG * 0.35;
-            b = b * 0.65 + origB * 0.35;
-          }
-
-          if (state.mask.type !== 'none') {
-            let mAlpha = 0;
-            const nx = (x / sw) * 100;
-            const ny = (y / sh) * 100;
-            if (state.mask.type === 'radial') {
-              const dist = Math.hypot(nx - state.mask.x, ny - state.mask.y);
-              const inner = Math.max(1, state.mask.radius * (1 - state.mask.feather / 110));
-              const outer = Math.max(inner + 1, state.mask.radius);
-              mAlpha = dist <= inner ? 1 : dist >= outer ? 0 : 1 - (dist - inner) / (outer - inner);
-            } else if (state.mask.type === 'linear') {
-              const span = Math.max(5, state.mask.feather);
-              const edge = state.mask.y;
-              mAlpha = ny <= edge - span ? 1 : ny >= edge + span ? 0 : 1 - (ny - (edge - span)) / (span * 2);
-            } else if (state.mask.type === 'brush' && brushMaskData) {
-              mAlpha = brushMaskData[i + 3] / 255;
-            }
-            if (state.mask.invert) mAlpha = 1 - mAlpha;
-
-            if (mAlpha > 0.001) {
-              const mExp = Math.pow(2, (state.mask.exposure * mAlpha) / 55);
-              r = r * mExp + state.mask.temp * 0.65 * mAlpha;
-              g = g * mExp;
-              b = b * mExp - state.mask.temp * 0.65 * mAlpha;
-
-              if (state.mask.contrast !== 0) {
-                const mc = (259 * (state.mask.contrast * mAlpha + 255)) / (255 * (259 - state.mask.contrast * mAlpha));
-                r = mc * (r - 128) + 128;
-                g = mc * (g - 128) + 128;
-                b = mc * (b - 128) + 128;
-              }
-              if (state.mask.saturation !== 0) {
-                const av = (r + g + b) / 3;
-                const sm = 1 + (state.mask.saturation / 100) * mAlpha;
-                r = av + (r - av) * sm;
-                g = av + (g - av) * sm;
-                b = av + (b - av) * sm;
-              }
-              if (state.mask.overlay) {
-                r = r * (1 - mAlpha * 0.45) + 244 * (mAlpha * 0.45);
-                g = g * (1 - mAlpha * 0.45) + 63 * (mAlpha * 0.45);
-                b = b * (1 - mAlpha * 0.45) + 94 * (mAlpha * 0.45);
-              }
-            }
-          }
-
-          if (a.halation > 0 && lum > 0.72) {
-            const hAmt = (a.halation / 100) * ((lum - 0.72) / 0.28) * 32;
-            r += hAmt; g += hAmt * 0.25;
-          }
-
-          if (a.lightLeak > 0) {
-            const leakFactor = Math.max(0, 1 - Math.hypot((x / sw) - 0.85, (y / sh) - 0.15) * 1.45);
-            const lk = (a.lightLeak / 100) * leakFactor * 95;
-            r += lk; g += lk * 0.55; b += lk * 0.12;
-          }
-
-          if (a.filmGrain > 0) {
-            const noise = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
-            const gAmt = (noise - 0.5) * (a.filmGrain * 0.55);
-            r += gAmt; g += gAmt; b += gAmt;
-          }
-
-          if (a.vignette !== 0) {
-            const dRatio = Math.hypot(x - cx, y - cy) / maxDist;
-            const vig = 1 + (a.vignette / 100) * Math.pow(dRatio, 1.8);
-            r *= vig; g *= vig; b *= vig;
-          }
-
-          data[i] = clamp255(r);
-          data[i + 1] = clamp255(g);
-          data[i + 2] = clamp255(b);
-        }
-      }
-
-      wCtx.putImageData(imgData, 0, 0);
-
-      if (a.depthBlur > 0) {
-        const blurred = document.createElement('canvas');
-        blurred.width = sw; blurred.height = sh;
-        const blCtx = blurred.getContext('2d');
-        blCtx.filter = `blur(${Math.max(2, Math.round((a.depthBlur / 100) * 16))}px)`;
-        blCtx.drawImage(work, 0, 0);
-
-        const focusR = Math.min(sw, sh) * (a.depthFocusSize / 160);
-        const grad = wCtx.createRadialGradient(cx, cy, focusR * 0.55, cx, cy, focusR * 1.35);
-        grad.addColorStop(0, 'rgba(0,0,0,0)');
-        grad.addColorStop(1, 'rgba(0,0,0,1)');
-
-        const maskLayer = document.createElement('canvas');
-        maskLayer.width = sw; maskLayer.height = sh;
-        const mlCtx = maskLayer.getContext('2d');
-        mlCtx.drawImage(blurred, 0, 0);
-        mlCtx.globalCompositeOperation = 'destination-in';
-        mlCtx.fillStyle = grad;
-        mlCtx.fillRect(0, 0, sw, sh);
-        wCtx.drawImage(maskLayer, 0, 0);
-      }
-
-      ctx.drawImage(work, 0, 0);
-
-      // Frame Border
-      if (a.frameBorder > 0) {
-        const bw = Math.round((a.frameBorder / 120) * Math.min(sw, sh) * 0.08);
-        ctx.save();
-        ctx.strokeStyle = state.frameColor;
-        ctx.lineWidth = bw * 2;
-        ctx.strokeRect(0, 0, sw, sh);
-        ctx.restore();
-      }
-
-      if (state.overlayText.trim() !== '') {
-        ctx.save();
-        const fontSize = Math.max(18, Math.round(sw * 0.036));
-        ctx.font = `800 ${fontSize}px Inter, sans-serif`;
-        ctx.fillStyle = state.overlayColor;
-        ctx.shadowColor = 'rgba(0,0,0,0.75)';
-        ctx.shadowBlur = 10;
-        ctx.textAlign = 'right';
-        ctx.fillText(state.overlayText, sw - Math.round(sw * 0.03), sh - Math.round(sh * 0.035));
-        ctx.restore();
-      }
-
-      // Grid Guides for Composition & Poster Layout
-      if (state.gridGuides) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = Math.max(1, Math.round(sw / 700));
-        ctx.beginPath();
-        ctx.moveTo(sw / 3, 0); ctx.lineTo(sw / 3, sh);
-        ctx.moveTo((sw * 2) / 3, 0); ctx.lineTo((sw * 2) / 3, sh);
-        ctx.moveTo(0, sh / 3); ctx.lineTo(sw, sh / 3);
-        ctx.moveTo(0, (sh * 2) / 3); ctx.lineTo(sw, (sh * 2) / 3);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (state.wipeMode) {
-        const splitX = Math.max(2, Math.min(sw - 2, Math.round(sw * state.wipePos)));
-        ctx.drawImage(srcCanvas, sx, sy, Math.round(sw * state.wipePos), sh, 0, 0, splitX, sh);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(splitX - 1.5, 0, 3, sh);
-        ctx.beginPath();
-        ctx.arc(splitX, sh * 0.5, 16, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#38bdf8';
-        ctx.stroke();
-      }
-    }
-
-    const mainCanvasEl = document.getElementById('mainCanvas');
-    const brushCursorEl = document.getElementById('brushCursor');
-    let isPainting = false;
-    let isPanning = false;
-    let isWiping = false;
-    let panStartX = 0, panStartY = 0;
-
-    function applyBrushStroke(clientX, clientY) {
-      if (!state.hasImage) return;
-      const rect = mainCanvasEl.getBoundingClientRect();
-      const scaleX = state.baseCanvas.width / rect.width;
-      const scaleY = state.baseCanvas.height / rect.height;
-      const bx = (clientX - rect.left) * scaleX;
-      const by = (clientY - rect.top) * scaleY;
-      const radius = state.brush.size * scaleX * 0.5;
-      const alpha = state.brush.strength / 100;
-
-      if (state.mask.type === 'brush') {
-        const mScaleX = state.maskCanvas.width / rect.width;
-        const mScaleY = state.maskCanvas.height / rect.height;
-        const mCtx = state.maskCanvas.getContext('2d');
-        const g = mCtx.createRadialGradient((clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, 1, (clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, state.brush.size * mScaleX * 0.5);
-        g.addColorStop(0, `rgba(255,255,255,${alpha})`);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        mCtx.fillStyle = g;
-        mCtx.beginPath();
-        mCtx.arc((clientX - rect.left) * mScaleX, (clientY - rect.top) * mScaleY, state.brush.size * mScaleX * 0.5, 0, Math.PI * 2);
-        mCtx.fill();
-        scheduleRender();
-        return;
-      }
-
-      if (state.brush.mode === 'none') return;
-      const bCtx = state.baseCanvas.getContext('2d');
-      bCtx.save();
-
-      if (state.brush.mode === 'smooth') {
-        bCtx.beginPath(); bCtx.arc(bx, by, radius, 0, Math.PI * 2); bCtx.clip();
-        bCtx.filter = `blur(${Math.max(2, Math.round(radius * 0.18))}px)`;
-        bCtx.globalAlpha = alpha * 0.65;
-        bCtx.drawImage(state.baseCanvas, 0, 0);
-      } else if (state.brush.mode === 'whiten') {
-        const g = bCtx.createRadialGradient(bx, by, 1, bx, by, radius);
-        g.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.28})`);
-        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        bCtx.globalCompositeOperation = 'screen';
-        bCtx.fillStyle = g;
-        bCtx.beginPath(); bCtx.arc(bx, by, radius, 0, Math.PI * 2); bCtx.fill();
-      } else if (state.brush.mode === 'heal') {
-        bCtx.beginPath(); bCtx.arc(bx, by, radius, 0, Math.PI * 2); bCtx.clip();
-        bCtx.globalAlpha = 0.85;
-        bCtx.drawImage(state.baseCanvas, bx - radius * 2.2, by - radius, radius * 2, radius * 2, bx - radius, by - radius, radius * 2, radius * 2);
-      } else if (state.brush.mode === 'bokeh') {
-        for (let k = 0; k < 3; k++) {
-          const ox = bx + (Math.random() - 0.5) * radius * 1.6;
-          const oy = by + (Math.random() - 0.5) * radius * 1.6;
-          const br = radius * (0.25 + Math.random() * 0.45);
-          bCtx.globalCompositeOperation = 'screen';
-          bCtx.fillStyle = `rgba(255, 215, 130, ${alpha * 0.25})`;
-          bCtx.beginPath(); bCtx.arc(ox, oy, br, 0, Math.PI * 2); bCtx.fill();
-        }
-      } else if (state.brush.mode === 'sparks') {
-        bCtx.globalCompositeOperation = 'screen';
-        for (let k = 0; k < 6; k++) {
-          const ox = bx + (Math.random() - 0.5) * radius * 1.8;
-          const oy = by + (Math.random() - 0.5) * radius * 1.8;
-          bCtx.fillStyle = `rgba(255, 180, 50, ${alpha * 0.85})`;
-          bCtx.beginPath(); bCtx.arc(ox, oy, 1.5 + Math.random() * 2.5, 0, Math.PI * 2); bCtx.fill();
-        }
-      } else if (state.brush.mode === 'smoke') {
-        const g = bCtx.createRadialGradient(bx, by, 1, bx, by, radius * 1.3);
-        g.addColorStop(0, `rgba(226, 232, 240, ${alpha * 0.22})`);
-        g.addColorStop(1, 'rgba(226, 232, 240, 0)');
-        bCtx.fillStyle = g;
-        bCtx.beginPath(); bCtx.arc(bx, by, radius * 1.3, 0, Math.PI * 2); bCtx.fill();
-      } else if (state.brush.mode === 'rain') {
-        bCtx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.55})`;
-        bCtx.lineWidth = 1.5;
-        for (let k = 0; k < 5; k++) {
-          const ox = bx + (Math.random() - 0.5) * radius * 2;
-          const oy = by + (Math.random() - 0.5) * radius * 2;
-          bCtx.beginPath(); bCtx.moveTo(ox, oy); bCtx.lineTo(ox - 6, oy + 22); bCtx.stroke();
-        }
-      }
-      bCtx.restore();
-      updateProxyFromBase();
-      scheduleRender();
-    }
-
-    mainCanvasEl.addEventListener('pointerdown', (e) => {
-      if (state.spaceHeld) {
-        isPanning = true;
-        panStartX = e.clientX - state.panX;
-        panStartY = e.clientY - state.panY;
-        return;
-      }
-      if (state.wipeMode && state.hasImage) {
-        isWiping = true;
-        const rect = mainCanvasEl.getBoundingClientRect();
-        state.wipePos = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
-        scheduleRender();
-        return;
-      }
-      if (state.brush.mode !== 'none' || state.mask.type === 'brush') {
-        isPainting = true;
-        applyBrushStroke(e.clientX, e.clientY);
-      }
+    cropBoxOverlay.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      cropDragMode = e.target.dataset.handle || 'move';
+      cropStartPointer = { x: e.clientX, y: e.clientY };
+      cropStartRect = Object.assign({}, state.cropRect);
     });
-    mainCanvasEl.addEventListener('pointermove', (e) => {
-      if (isPanning) {
-        state.panX = e.clientX - panStartX;
-        state.panY = e.clientY - panStartY;
-        applyPanTransform();
-        return;
-      }
-      if (isWiping && state.hasImage) {
-        const rect = mainCanvasEl.getBoundingClientRect();
-        state.wipePos = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
-        scheduleRender();
-        return;
-      }
-      if ((state.brush.mode !== 'none' || state.mask.type === 'brush') && !state.spaceHeld && !state.wipeMode) {
-        brushCursorEl.classList.remove('hidden');
-        brushCursorEl.style.left = `${e.clientX}px`;
-        brushCursorEl.style.top = `${e.clientY}px`;
-        brushCursorEl.style.width = `${state.brush.size}px`;
-        brushCursorEl.style.height = `${state.brush.size}px`;
+
+    window.addEventListener('pointermove', (e) => {
+      if (!cropDragMode || !state.cropBoxActive) return;
+      const mc = document.getElementById('mainCanvas');
+      const cw = Math.max(1, mc.clientWidth);
+      const ch = Math.max(1, mc.clientHeight);
+      const dx = (e.clientX - cropStartPointer.x) / cw;
+      const dy = (e.clientY - cropStartPointer.y) / ch;
+      let { x, y, w, h } = cropStartRect;
+
+      if (cropDragMode === 'move') {
+        x = Math.max(0, Math.min(1 - w, x + dx));
+        y = Math.max(0, Math.min(1 - h, y + dy));
       } else {
-        brushCursorEl.classList.add('hidden');
-      }
-      if (isPainting) applyBrushStroke(e.clientX, e.clientY);
-    });
-    window.addEventListener('pointerup', () => {
-      isPanning = false;
-      isWiping = false;
-      if (isPainting) {
-        isPainting = false;
-        if (state.brush.mode !== 'none') pushHistory();
-      }
-    });
-    mainCanvasEl.addEventListener('pointerleave', () => brushCursorEl.classList.add('hidden'));
-
-    const tabTitles = {
-      raw: 'Camera Raw & Light',
-      skin: 'Pro Skin Finer & Beauty Retouch',
-      curves: 'Tone Curve & 3-Way Color Wheels',
-      luts: 'LUTs, Grain, Halation & Light Leaks',
-      mask: 'Portrait Depth Blur & Local Masking',
-      retouch: 'Precision Retouch & FX Brushes',
-      canvas: 'Canvas Sizes, Frame, BG & Text',
-      export: 'Pro Download, Project & Passport Sheet'
-    };
-
-    document.querySelectorAll('.tool-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tool-btn').forEach(b => {
-          b.className = 'tool-btn flex flex-col items-center justify-center gap-1 py-2 px-2 md:w-full rounded-xl text-[10px] font-medium text-slate-400 hover:bg-slate-900 hover:text-slate-200';
-        });
-        btn.className = 'tool-btn active flex flex-col items-center justify-center gap-1 py-2 px-2 md:w-full rounded-xl text-[10px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40';
-        const tab = btn.dataset.tab;
-        document.getElementById('panelTitle').textContent = tabTitles[tab] || tab;
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`tab-${tab}`).classList.remove('hidden');
-      });
-    });
-
-    document.querySelectorAll('.mask-type-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.mask-type-btn').forEach(b => b.className = 'mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300');
-        btn.className = 'mask-type-btn py-2 rounded-lg text-[11px] font-semibold bg-blue-600 text-white';
-        state.mask.type = btn.dataset.masktype;
-        scheduleRender();
-      };
-    });
-    document.getElementById('chkMaskOverlay').onchange = (e) => { state.mask.overlay = e.target.checked; scheduleRender(); };
-    document.getElementById('btnInvertMask').onclick = () => { state.mask.invert = !state.mask.invert; scheduleRender(); };
-    document.getElementById('btnClearMask').onclick = () => {
-      state.maskCanvas.getContext('2d').clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
-      state.mask.exposure = 0; state.mask.contrast = 0; state.mask.temp = 0; state.mask.saturation = 0;
-      syncAllSlidersUI(); scheduleRender();
-    };
-    document.getElementById('btnBakeMask').onclick = () => {
-      if (!state.hasImage) return;
-      renderImage(true);
-      const rendered = document.getElementById('mainCanvas');
-      state.baseCanvas.width = rendered.width; state.baseCanvas.height = rendered.height;
-      state.baseCanvas.getContext('2d').drawImage(rendered, 0, 0);
-      updateProxyFromBase();
-      state.mask.type = 'none'; state.mask.overlay = false;
-      document.getElementById('chkMaskOverlay').checked = false;
-      pushHistory(); renderImage(true);
-    };
-
-    document.querySelectorAll('.brush-mode-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.brush-mode-btn').forEach(b => b.className = 'brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 text-left');
-        btn.className = 'brush-mode-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-blue-600 text-white text-left';
-        state.brush.mode = btn.dataset.brush;
-      };
-    });
-
-    document.getElementById('btnRemoveBgAuto').onclick = () => {
-      if (!state.hasImage) return;
-      const w = state.baseCanvas.width, h = state.baseCanvas.height;
-      const ctx = state.baseCanvas.getContext('2d');
-      const img = ctx.getImageData(0, 0, w, h);
-      const d = img.data;
-      const r0 = (d[0] + d[(w - 1) * 4]) / 2;
-      const g0 = (d[1] + d[(w - 1) * 4 + 1]) / 2;
-      const b0 = (d[2] + d[(w - 1) * 4 + 2]) / 2;
-      const tol = state.adj.bgTolerance * 2.2;
-      const feather = Math.max(1, state.adj.bgFeather * 2);
-      for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.hypot(d[i] - r0, d[i + 1] - g0, d[i + 2] - b0);
-        if (dist < tol) d[i + 3] = 0;
-        else if (dist < tol + feather) d[i + 3] = Math.round(((dist - tol) / feather) * 255);
-      }
-      ctx.putImageData(img, 0, 0);
-      updateProxyFromBase(); pushHistory(); renderImage(true);
-    };
-
-    document.getElementById('btnRestoreBg').onclick = () => {
-      if (state.history.length > 0) {
-        const orig = state.history[0];
-        state.baseCanvas.width = orig.width; state.baseCanvas.height = orig.height;
-        state.baseCanvas.getContext('2d').drawImage(orig, 0, 0);
-        updateProxyFromBase(); pushHistory(); renderImage(true);
-      }
-    };
-
-    document.querySelectorAll('.bg-fill-btn').forEach(btn => {
-      btn.onclick = () => { state.bgFill = btn.dataset.bgfill; renderImage(true); };
-    });
-
-    document.getElementById('btnRotate90').onclick = () => {
-      if (!state.hasImage) return;
-      const w = state.baseCanvas.width, h = state.baseCanvas.height;
-      const tmp = document.createElement('canvas');
-      tmp.width = h; tmp.height = w;
-      const tCtx = tmp.getContext('2d');
-      tCtx.translate(h / 2, w / 2); tCtx.rotate(Math.PI / 2);
-      tCtx.drawImage(state.baseCanvas, -w / 2, -h / 2);
-      state.baseCanvas.width = h; state.baseCanvas.height = w;
-      state.baseCanvas.getContext('2d').drawImage(tmp, 0, 0);
-      updateProxyFromBase(); pushHistory(); renderImage(true);
-    };
-
-    document.getElementById('btnFlipH').onclick = () => {
-      if (!state.hasImage) return;
-      const w = state.baseCanvas.width, h = state.baseCanvas.height;
-      const tmp = document.createElement('canvas');
-      tmp.width = w; tmp.height = h;
-      const tCtx = tmp.getContext('2d');
-      tCtx.translate(w, 0); tCtx.scale(-1, 1);
-      tCtx.drawImage(state.baseCanvas, 0, 0);
-      state.baseCanvas.getContext('2d').clearRect(0, 0, w, h);
-      state.baseCanvas.getContext('2d').drawImage(tmp, 0, 0);
-      updateProxyFromBase(); pushHistory(); renderImage(true);
-    };
-
-    document.querySelectorAll('.ratio-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.ratio-btn').forEach(b => b.className = 'ratio-btn py-1.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold');
-        btn.className = 'ratio-btn py-1.5 rounded bg-blue-600 text-white text-[11px] font-semibold';
-        state.cropRatio = btn.dataset.ratio;
-        renderImage(true);
-      };
-    });
-
-    document.getElementById('txtOverlayInput').oninput = (e) => { state.overlayText = e.target.value; scheduleRender(); };
-    document.getElementById('txtColorInput').oninput = (e) => { state.overlayColor = e.target.value; scheduleRender(); };
-    document.getElementById('btnAddWatermark').onclick = () => {
-      state.overlayText = '© SAMUEL PHOTO STUDIO';
-      document.getElementById('txtOverlayInput').value = state.overlayText;
-      renderImage(true);
-    };
-    document.getElementById('btnClearText').onclick = () => {
-      state.overlayText = '';
-      document.getElementById('txtOverlayInput').value = '';
-      renderImage(true);
-    };
-
-    const btnCompare = document.getElementById('btnCompareHold');
-    btnCompare.addEventListener('pointerdown', () => { state.compareHold = true; renderImage(true); });
-    window.addEventListener('pointerup', () => { if (state.compareHold) { state.compareHold = false; renderImage(true); } });
-
-    document.getElementById('btnWipeToggle').onclick = () => {
-      state.wipeMode = !state.wipeMode;
-      renderImage(true);
-    };
-
-    document.getElementById('btnResetHSL').onclick = () => {
-      hslColors.forEach(c => { state.hsl[c.id] = { h: 0, s: 0, l: 0 }; });
-      buildHslPanel(); renderImage(true);
-    };
-
-    function resetAllStudio() {
-      Object.assign(state.adj, defaultAdj);
-      hslColors.forEach(c => { state.hsl[c.id] = { h: 0, s: 0, l: 0 }; });
-      state.bgFill = 'transparent'; state.cropRatio = 'free'; state.overlayText = ''; state.wipeMode = false; state.gridGuides = false;
-      document.getElementById('chkGridGuides').checked = false;
-      state.panX = 0; state.panY = 0; applyPanTransform();
-      syncAllSlidersUI(); buildHslPanel(); buildLutsAndPresetsUI(); renderImage(true);
-    }
-    document.getElementById('btnResetAll').onclick = resetAllStudio;
-
-    document.getElementById('btnSaveCustomPreset').onclick = () => {
-      const name = prompt('Andika izina rya Preset yawe nshya:', 'My Studio Look');
-      if (!name) return;
-      freePresets.unshift({ name, values: Object.assign({}, state.adj) });
-      buildLutsAndPresetsUI();
-    };
-
-    function downloadEditedPhoto() {
-      if (!state.hasImage) { alert('Banza ufungure ifoto mbere yo gukora Download!'); return; }
-      const prevWipe = state.wipeMode;
-      const prevGrid = state.gridGuides;
-      state.wipeMode = false;
-      state.gridGuides = false;
-      renderImage(true);
-      state.wipeMode = prevWipe;
-      state.gridGuides = prevGrid;
-
-      const src = document.getElementById('mainCanvas');
-      const format = document.getElementById('exportFormat').value;
-      const scale = parseFloat(document.getElementById('exportScale').value || '1');
-      const fileName = (document.getElementById('exportFileName').value || 'samuel-photo-studio').trim();
-      const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
-
-      const out = document.createElement('canvas');
-      out.width = Math.max(1, Math.round(src.width * scale));
-      out.height = Math.max(1, Math.round(src.height * scale));
-      out.getContext('2d').drawImage(src, 0, 0, out.width, out.height);
-
-      const link = document.createElement('a');
-      link.download = `${fileName}.${ext}`;
-      link.href = out.toDataURL(format, 0.95);
-      link.click();
-    }
-
-    document.getElementById('btnDownloadPro').onclick = downloadEditedPhoto;
-    document.getElementById('btnQuickDownload').onclick = downloadEditedPhoto;
-
-    document.getElementById('btnExportPassportSheet').onclick = () => {
-      if (!state.hasImage) return;
-      renderImage(true);
-      const src = document.getElementById('mainCanvas');
-      const sheet = document.createElement('canvas');
-      sheet.width = 1800; sheet.height = 1200;
-      const sCtx = sheet.getContext('2d');
-      sCtx.fillStyle = '#ffffff'; sCtx.fillRect(0, 0, 1800, 1200);
-      const cellW = 410, cellH = 530;
-      for (let row = 0; row < 2; row++) {
-        for (let col = 0; col < 4; col++) {
-          const px = 40 + col * 440, py = 50 + row * 570;
-          sCtx.drawImage(src, px, py, cellW, cellH);
-          sCtx.strokeStyle = '#cbd5e1'; sCtx.strokeRect(px, py, cellW, cellH);
-        }
-      }
-      const link = document.createElement('a');
-      link.download = 'samuel-passport-8up-sheet.jpg';
-      link.href = sheet.toDataURL('image/jpeg', 0.96);
-      link.click();
-    };
-
-    const shortcutsModal = document.getElementById('shortcutsModal');
-    document.getElementById('btnShortcutsModal').onclick = () => shortcutsModal.classList.remove('hidden');
-    document.getElementById('btnCloseShortcuts').onclick = () => shortcutsModal.classList.add('hidden');
-
-    window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault(); document.getElementById('btnUndo').click();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault(); document.getElementById('btnRedo').click();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault(); downloadEditedPhoto();
-      } else if (e.code === 'Space') {
-        e.preventDefault(); state.spaceHeld = true; mainCanvasEl.style.cursor = 'grab';
-      } else if (e.key === '\\') {
-        state.compareHold = true; renderImage(true);
-      } else if (e.key === '[') {
-        state.brush.size = Math.max(6, state.brush.size - 6); syncAllSlidersUI();
-      } else if (e.key === ']') {
-        state.brush.size = Math.min(150, state.brush.size + 6); syncAllSlidersUI();
-      } else if (e.key === '-' || e.key === '_') {
-        state.brush.strength = Math.max(5, state.brush.strength - 5); syncAllSlidersUI();
-      } else if (e.key === '=' || e.key === '+') {
-        state.brush.strength = Math.min(100, state.brush.strength + 5); syncAllSlidersUI();
-      } else if (e.key.toLowerCase() === 'r') {
-        resetAllStudio();
-      } else if (e.key === '?') {
-        shortcutsModal.classList.toggle('hidden');
-      } else if (e.key === 'Escape') {
-        shortcutsModal.classList.add('hidden');
-        installModal.classList.add('hidden');
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space') {
-        state.spaceHeld = false; isPanning = false; mainCanvasEl.style.cursor = 'default';
-      } else if (e.key === '\\' && state.compareHold) {
-        state.compareHold = false; renderImage(true);
-      }
-    });
-
-    initSliders();
-  </script>
-</body>
-</html>
-
+        if (cropDragMode.includes('e')) w = Math.max(0.15, Math.min(1 - x, w + dx));
+        if (cropDragMode.includes('
